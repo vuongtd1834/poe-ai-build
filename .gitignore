@@ -1,0 +1,12 @@
+# build outputs
+target/
+node_modules/
+dist/
+
+# pinned PoB source downloads (re-fetched from pinned SHA)
+spike/pob-headless-spike/pob-src/
+spike/pob-headless-spike/reports/
+
+# secrets
+.env
+.env.*
