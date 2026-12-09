@@ -1,0 +1,71 @@
+# Phase 0 spike on Windows (MSVC): build mlua/LuaJIT, run unit tests, run the
+# headless PoB spike against the pinned PoB-PoE2 commit, upload the JSON reports.
+# Manual trigger only; read-only token; no persisted credentials (audit A3).
+name: spike-windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  POB_SHA: 473b801a0c64ab8d735f92077334e49134c4c8c5 # PoB-PoE2 v0.24.0
+  POB_ZIP_SHA256: c89c336ff1bc92714acd9a86a80cefc9fc01e3605a41c60b108de0ba349a9a17
+  POB_MANIFEST_SHA256: 26b90935bb28779ff61df755e928e1798aeebe5f48e57c7c7c84ee5047f6f48c
+  RUST_TOOLCHAIN: 1.91.0
+
+jobs:
+  spike:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: spike/pob-headless-spike
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
+          rustup override set $env:RUST_TOOLCHAIN
+
+      - name: Fetch pinned PoB-PoE2 source (verified zip)
+        run: |
+          New-Item -ItemType Directory -Force pob-src | Out-Null
+          $zip = "pob-src/pob.zip"
+          Invoke-WebRequest "https://codeload.github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/zip/$env:POB_SHA" -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:POB_ZIP_SHA256) { throw "PoB zip SHA-256 mismatch: $hash" }
+          Expand-Archive $zip -DestinationPath pob-src
+          Rename-Item "pob-src/PathOfBuilding-PoE2-$env:POB_SHA" pob
+          $man = (Get-FileHash pob-src/pob/manifest.xml -Algorithm SHA256).Hash.ToLower()
+          if ($man -ne $env:POB_MANIFEST_SHA256) { throw "manifest.xml SHA-256 mismatch: $man" }
+
+      - name: Unit tests
+        run: |
+          cargo test --release --locked
+          if ($LASTEXITCODE -ne 0) { throw "unit tests failed" }
+
+      - name: Spike runs
+        run: |
+          New-Item -ItemType Directory -Force reports | Out-Null
+          # pwsh only surfaces the last native exit code: check each run explicitly.
+          $runs = @(
+            @{ out = "light";    args = @("--iters", "100", "--profile", "light", "--gc-pause", "150") },
+            @{ out = "heavy";    args = @("--iters", "100", "--profile", "heavy", "--gc-pause", "150") },
+            @{ out = "heavy-ci"; args = @("--iters", "50", "--profile", "heavy", "--gc-pause", "150", "--ci", "1") }
+          )
+          foreach ($r in $runs) {
+            cargo run --release --locked -- --pob pob-src/pob @($r.args) > "reports/$($r.out).json"
+            if ($LASTEXITCODE -ne 0) { throw "spike run '$($r.out)' failed with exit $LASTEXITCODE" }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-windows-reports
+          path: spike/pob-headless-spike/reports/
+          retention-days: 14

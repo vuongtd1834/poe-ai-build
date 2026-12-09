@@ -1,0 +1,20 @@
+[package]
+name = "pob-headless-spike"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Phase 0 spike: run PathOfBuilding-PoE2 headless inside mlua/LuaJIT with a restricted stdlib"
+
+[dependencies]
+# LuaJIT, built from source so Linux and Windows (MSVC) need no system Lua.
+mlua = { version = "0.12", features = ["luajit", "vendored", "serde"] }
+# zlib/gzip for PoB Inflate/Deflate (pure Rust backend, no zlib DLL, no FFI).
+flate2 = "1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+debug = 1
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_ProcessStatus", "Win32_System_Threading"] }
