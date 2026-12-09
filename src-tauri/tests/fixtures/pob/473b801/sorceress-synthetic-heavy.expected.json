@@ -1,0 +1,43 @@
+{
+  "build": {
+    "alloc": 126,
+    "ascend": "Stormweaver",
+    "attr_api": true,
+    "class": "Sorceress",
+    "groups": 6,
+    "tree": "0_5"
+  },
+  "ci_env": null,
+  "gui_config": "PoB defaults (no config inputs set)",
+  "gui_verified": false,
+  "note": "Expected stats computed headless. User: import code in Windows PoB-PoE2 GUI, record DPS/Life/ES/Mana/resists/EHP, set gui_verified=true when within 1%.",
+  "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+  "pob_version": "0.24.0",
+  "source": "headless-spike",
+  "stats": {
+    "Armour": 0.0,
+    "AverageHit": 700.0600000000001,
+    "ChaosResist": 0.0,
+    "ColdResist": -47.0,
+    "CombinedDPS": 1180.1011428571428,
+    "CritChance": 0.0,
+    "Dex": 7.0,
+    "EnergyShield": 38.0,
+    "Evasion": 7.0,
+    "FireMaximumHitTaken": 890.0,
+    "FireResist": -47.0,
+    "FullDPS": 0.0,
+    "Int": 51.0,
+    "Life": 1271.0,
+    "LightningResist": -47.0,
+    "Mana": 517.0,
+    "PhysicalMaximumHitTaken": 1309.0,
+    "Speed": 1.6857142857142857,
+    "Spirit": 100.0,
+    "Str": 47.0,
+    "TotalDPS": 1180.1011428571428,
+    "TotalDot": 0.0,
+    "TotalEHP": 962.4988341826137,
+    "Ward": 0.0
+  }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "pob-ai"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "PoE2 build analyzer on a headless PathOfBuilding-PoE2 engine"
+license = "MIT"
+
+[lib]
+name = "pob_ai"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pob-ai"
+path = "src/main.rs"
+
+[dependencies]
+# LuaJIT built from source (no system Lua on Linux or Windows MSVC); serde for JSON <-> Lua values.
+mlua = { version = "0.12", features = ["luajit", "vendored", "serde"] }
+# zlib/gzip for PoB build codes (pure Rust backend, no zlib DLL).
+flate2 = "1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[profile.release]
+debug = 1

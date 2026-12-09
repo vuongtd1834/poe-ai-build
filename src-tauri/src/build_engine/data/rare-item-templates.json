@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
+  "note": "Static endgame rare templates (audit A13). Every line must parse in PoB (worker rejects unparsed lines). Verified once in the GUI by the user.",
+  "templates": [
+    {
+      "id": "caster_es",
+      "description": "Int caster, energy shield, wand + focus, capped elemental resists",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Wand", "Runic Fork", "Item Level: 82", "Implicits: 0", "+3 to Level of all Spell Skills", "89% increased Spell Damage", "21% increased Cast Speed", "+38% to Critical Damage Bonus", "+40 to Intelligence"] },
+        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Focus", "Tasalian Focus", "Item Level: 82", "Implicits: 0", "+110 to maximum Energy Shield", "64% increased Spell Damage", "+30 to Intelligence", "+38% to Lightning Resistance"] },
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Crown", "Kamasan Tiara", "Item Level: 82", "Implicits: 0", "+80 to maximum Energy Shield", "+40% to Lightning Resistance", "+30 to Intelligence", "+70 to maximum Mana"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Robe", "Sacramental Robe", "Item Level: 82", "Implicits: 0", "+120 to maximum Energy Shield", "90% increased Energy Shield", "+40 to Intelligence", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Gloves", "Vaal Gloves", "Item Level: 82", "Implicits: 0", "+60 to maximum Energy Shield", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Dexterity"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Boots", "Sandsworn Sandals", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+60 to maximum Energy Shield", "+35% to Cold Resistance", "+30 to Strength"] },
+        { "slot": "Amulet", "lines": ["Rarity: RARE", "pob-ai Amulet", "Lapis Amulet", "Item Level: 82", "Implicits: 0", "+60 to maximum Energy Shield", "+30 to Intelligence", "+35% to Lightning Resistance", "+20% to all Elemental Resistances"] },
+        { "slot": "Ring 1", "lines": ["Rarity: RARE", "pob-ai Ring", "Sapphire Ring", "Item Level: 82", "Implicits: 0", "+40% to Fire Resistance", "+80 to maximum Mana", "+25 to Strength"] },
+        { "slot": "Ring 2", "lines": ["Rarity: RARE", "pob-ai Ring", "Ruby Ring", "Item Level: 82", "Implicits: 0", "+40% to Cold Resistance", "+80 to maximum Mana", "+25 to Dexterity"] },
+        { "slot": "Belt", "lines": ["Rarity: RARE", "pob-ai Belt", "Linen Belt", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+40% to Lightning Resistance", "+25% to Chaos Resistance"] }
+      ]
+    }
+  ]
+}
