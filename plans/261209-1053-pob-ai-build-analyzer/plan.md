@@ -65,7 +65,7 @@ User-owned (blocking):
 2. Phase 0: create private GitHub repo, push, dispatch `spike-windows` workflow.
 3. Phase 0/1: real endgame build codes (eval cost re-check).
 4. Phase 1: GUI import of 1 slice code; `caster_es` rare template lines.
-5. Phase 1: `git init` + private GitHub remote (not done, no answer yet).
+5. Phase 1: private GitHub remote + push (local `git init` done 2026-12-09, branch `main`, 5 commits).
 
 Open:
 6. poe.ninja PoE2 unique-price endpoint shape (live check in phase 2; gate for phase 4).

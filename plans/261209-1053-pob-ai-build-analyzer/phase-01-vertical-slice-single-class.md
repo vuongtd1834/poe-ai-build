@@ -17,7 +17,7 @@
 - Real-build bench (step 10, item-equipped slice builds, 1 worker): fast p95 11.8 ms (target ≤ 20), snapshot p95 168.5 ms (target ≤ 300), RSS 494 MB (target ≤ 700). All 3 targets met.
 - Slice (3 Sorceress/Stormweaver combos: Arc, Comet, Freezing Shards): all valid; optimizer improves all 3; deterministic; exported codes reload with identical stats.
 - Review fixes applied: H1 gem resolve by id + ambiguous names rejected; H2 worker poisoned on protocol error (id checked first); M1 invalidate before load/new_build, attribute cache reset; M2 `worker_dirty` on failed restore; M3 `set_level` clamps + rebuilds config; M4 snapshot eval == commit test; M5 honest bench p95; M6 parent-owned scratch dir.
-- Open, user-owned: GUI import of 1 slice output code; `caster_es` rare template lines GUI check; `git init` + GitHub private remote (not done, user has not answered).
+- Open, user-owned: GUI import of 1 slice output code; `caster_es` rare template lines GUI check; GitHub private remote + push (local git repo done).
 
 ## Key Insights (Revision 1: from spike)
 - **Lift, don't rewrite**: spike sandbox/host fns/bridge passed review (3 escapes + 4 high fixed, 7 escape tests). Move files, rename, keep tests.
@@ -84,7 +84,7 @@ Create:
 Keep: `src-tauri/tests/fixtures/pob/473b801/*` (spike synthetic fixtures; add real codes when user sends them).
 
 ## Implementation Steps
-1. [ ] `git init` + GitHub private remote — **pending user** (not done; user has not answered). [x] Crate skeleton; `main.rs` worker branch first. <!-- audit A15 -->
+1. [x] `git init` (local, `main`). [ ] GitHub private remote — **pending user**. [x] Crate skeleton; `main.rs` worker branch first. <!-- audit A15 -->
 2. [x] Lift spike files per table; low items fixed (see Todo). Escape tests: 9 in `lua_sandbox_escape_tests.rs`; the 4 added escapes (`package.loadlib`, `os.execute`, `io.popen`, `string.dump`) are asserted inside `dangerous_globals_and_modules_are_gone`, not separate tests. <!-- audit A2, A10 -->
 3. [x] Worker hermetic env: `env_clear()` + allow-list, `CI` unset, scratch user dir (0700, deleted on exit; parent-owned after M6), `io.output(io.stderr)`, `io.read` → error, GC `setpause 150` after init. <!-- audit A15, A12 -->
 4. [x] RPC dispatch + `eval_ops` (batched, fast/snapshot routing) + `commit_ops` + `attribute_switch.lua`. Tests: fast == snapshot == commit per candidate (rel diff ≤ 1e-9); M4 added snapshot == commit. Drift test runs 42 × 12 = 504 batched candidate evals. <!-- audit A12, A5 -->
@@ -114,7 +114,7 @@ Keep: `src-tauri/tests/fixtures/pob/473b801/*` (spike synthetic fixtures; add re
 - [x] Real-build bench appended to spike report
 - [ ] CLI output imports in GUI (user)
 - [x] Heuristic shortlist top 3
-- [ ] `git init` + GitHub private remote (user)
+- [x] `git init` (local) · [ ] GitHub private remote + push (user)
 
 ## Success Criteria
 - [x] 3 Sorceress combos → valid builds (no AttrReqUnmet/SpiritOverflow/weapon warnings).
@@ -141,7 +141,7 @@ Keep: `src-tauri/tests/fixtures/pob/473b801/*` (spike synthetic fixtures; add re
 - Do not weaken lifted sandbox (captured locals, text-only loaders, fixed-root searcher, `__host = nil`); escape tests run in CI.
 
 ## Next Steps
-- **User:** GUI import of 1 slice code + `caster_es` rare template check; decide `git init` + GitHub private remote.
+- **User:** GUI import of 1 slice code + `caster_es` rare template check; create GitHub private remote, then push.
 - [Phase 2](./phase-02-scaffold-and-pinned-pob-source.md) wraps slice in Tauri app + pinned source download (per-file sha1 check, A3). Phase 2 can start on code now; GitHub repo and poe.ninja check are user inputs.
 
 ## Unresolved
