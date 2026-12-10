@@ -23,7 +23,8 @@ fi
 
 check_sha256() { # <file> <expected> <label>
   local got
-  got="$(sha256sum "$1" | cut -d' ' -f1)"
+  # Hash stdin: with a backslashed path (Windows) sha256sum escapes the name and prefixes "\".
+  got="$(sha256sum < "$1" | cut -d' ' -f1)"
   if [ "$got" != "$2" ]; then
     echo "$3: manifest SHA-256 $got != pinned $2" >&2
     exit 1
