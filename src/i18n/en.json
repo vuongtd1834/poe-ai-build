@@ -1,0 +1,153 @@
+{
+  "app": {
+    "title": "pob-ai — PoE2 build analyzer",
+    "ready": "Ready"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "league": "League",
+    "chooseLeague": "Choose a league",
+    "reloadLeagues": "Reload",
+    "llmEnabled": "Use Claude for shortlists and explanations",
+    "recovered": "Settings file was corrupt and has been reset."
+  },
+  "pob": {
+    "title": "Path of Building engine",
+    "ready": "Engine {{version}} ready.",
+    "needsInstall": "Engine {{version}} is not installed yet.",
+    "install": "Install engine",
+    "installing": "Installing…",
+    "downloading": "Downloading… {{mb}} MB",
+    "verifying": "Verifying manifest…",
+    "extracting": "Verifying files {{done}}/{{total}}",
+    "installed": "Engine {{version}} installed."
+  },
+  "error": {
+    "rate_limited": "Rate limited by the server. Try again in {{secs}}s.",
+    "network": "Network error.",
+    "io": "Could not read or write a local file.",
+    "parse": "Unexpected response format.",
+    "upstream": "Server error ({{status}}).",
+    "badQuery": "The server rejected the request.",
+    "pob": "Path of Building engine error.",
+    "busy": "Busy: another task is using the engine.",
+    "llm": {
+      "not_found": "Claude CLI not found.",
+      "timeout": "Claude did not answer in time.",
+      "bad_output": "Claude returned an unusable answer.",
+      "not_installed": "Claude CLI not found.",
+      "not_logged_in": "Claude is not logged in. Run claude and log in.",
+      "usage_limited": "Claude usage limit reached.",
+      "isolation_failed": "Claude session could not be isolated; heuristic used.",
+      "failed": "Claude session failed."
+    },
+    "unknown": "Something went wrong.",
+    "retry": "Retry"
+  },
+  "analysis": {
+    "title": "Analyze builds",
+    "class": "Class",
+    "profile": "Scoring profile",
+    "explain": "Ask Claude to explain the top builds",
+    "noLeague": "Choose a league in Settings first.",
+    "start": "Start analysis",
+    "cancel": "Cancel",
+    "busyHint": "An analysis is running; engine install and a second analysis wait until it ends.",
+    "patchNotes": "Patch notes (optional)",
+    "patchNotesHint": "Paste this league's patch notes to guide the shortlist.",
+    "cancelled": "Analysis cancelled."
+  },
+  "profile": {
+    "bossing": "Bossing",
+    "mapping": "Mapping",
+    "balanced": "Balanced",
+    "hardcore": "Hardcore"
+  },
+  "progress": {
+    "title": "Progress",
+    "count": "{{done}}/{{total}}",
+    "elapsed": "{{secs}}s elapsed",
+    "llmTurns": "Claude turns: {{n}}",
+    "stage": {
+      "preparing": "Prepare",
+      "league_diff": "League changes",
+      "shortlist": "Shortlist",
+      "skeleton": "Skeletons",
+      "optimize": "Optimize",
+      "explain": "Explain",
+      "build": "Build jobs"
+    }
+  },
+  "llm": {
+    "off": "Claude: off",
+    "notInstalled": "Claude CLI not found",
+    "confirm": "Use Claude CLI at {{path}}?",
+    "useThis": "Use this",
+    "checking": "Checking Claude…",
+    "ready": "Claude ready ({{version}})"
+  },
+  "ranking": {
+    "title": "Ranking",
+    "sourceLlm": "Shortlist by Claude ({{model}})",
+    "sourceFallback": "Shortlist by heuristic (Claude unavailable: {{reason}})",
+    "sourceHeuristic": "Shortlist by heuristic",
+    "meta": "PoB {{version}} · {{mins}} min ago",
+    "column": "Rank {{rank}}",
+    "dps": "{{dps}} DPS",
+    "invalid": "(requirements not met)",
+    "aiPick": "AI pick",
+    "failedJob": "Analysis failed: {{n}} combos failed.",
+    "degraded": "Partial result: {{n}} combos failed.",
+    "unranked": "Not ranked"
+  },
+  "defence": {
+    "energy_shield": "Energy shield",
+    "life": "Life",
+    "evasion": "Evasion",
+    "hybrid": "Hybrid"
+  },
+  "detail": {
+    "title": "Build detail",
+    "noTier": "No build for this tier.",
+    "invalid": "PoB reports unmet requirements for this build.",
+    "gems": "Main skill gems",
+    "gearNote": "Gear: rare item template \"{{template}}\" (not real items).",
+    "configNote": "Numbers are Path of Building results under this profile's enemy configuration.",
+    "rationale": "Why this build",
+    "aiWarning": "AI-generated, may be wrong.",
+    "copyCode": "Copy PoB code",
+    "copied": "Copied",
+    "copyManually": "Clipboard blocked; copy the code below:",
+    "explainFailed": "No AI explanation: {{reason}}"
+  },
+  "tier": {
+    "league_start": "League start",
+    "mid": "Mid",
+    "endgame": "Endgame",
+    "mirror": "Mirror"
+  },
+  "stat": {
+    "dps": "DPS",
+    "warnings": "PoB warnings",
+    "TotalEHP": "Effective HP",
+    "Life": "Life",
+    "EnergyShield": "Energy shield",
+    "Spirit": "Spirit",
+    "FireResist": "Fire res",
+    "ColdResist": "Cold res",
+    "LightningResist": "Lightning res",
+    "ChaosResist": "Chaos res",
+    "PhysicalMaximumHitTaken": "Max physical hit",
+    "EffectiveMovementSpeedMod": "Movement speed"
+  },
+  "cached": {
+    "title": "Earlier analyses"
+  },
+  "comboStatus": {
+    "ok": "ok",
+    "invalid": "requirements not met",
+    "pruned": "pruned early",
+    "failed": "failed"
+  }
+}

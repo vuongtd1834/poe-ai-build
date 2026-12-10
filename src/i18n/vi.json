@@ -1,0 +1,153 @@
+{
+  "app": {
+    "title": "pob-ai — phân tích build PoE2",
+    "ready": "Sẵn sàng"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "language": "Ngôn ngữ",
+    "league": "League",
+    "chooseLeague": "Chọn league",
+    "reloadLeagues": "Tải lại",
+    "llmEnabled": "Dùng Claude để chọn lọc và giải thích build",
+    "recovered": "File cài đặt bị hỏng và đã được đặt lại."
+  },
+  "pob": {
+    "title": "Engine Path of Building",
+    "ready": "Engine {{version}} đã sẵn sàng.",
+    "needsInstall": "Engine {{version}} chưa được cài.",
+    "install": "Cài engine",
+    "installing": "Đang cài…",
+    "downloading": "Đang tải… {{mb}} MB",
+    "verifying": "Đang kiểm tra manifest…",
+    "extracting": "Đang kiểm tra file {{done}}/{{total}}",
+    "installed": "Đã cài engine {{version}}."
+  },
+  "error": {
+    "rate_limited": "Bị giới hạn tốc độ. Thử lại sau {{secs}} giây.",
+    "network": "Lỗi mạng.",
+    "io": "Không đọc/ghi được file trên máy.",
+    "parse": "Dữ liệu trả về không đúng định dạng.",
+    "upstream": "Lỗi máy chủ ({{status}}).",
+    "badQuery": "Máy chủ từ chối yêu cầu.",
+    "pob": "Lỗi engine Path of Building.",
+    "busy": "Đang bận: một tác vụ khác đang dùng engine.",
+    "llm": {
+      "not_found": "Không tìm thấy Claude CLI.",
+      "timeout": "Claude không trả lời kịp.",
+      "bad_output": "Câu trả lời của Claude không dùng được.",
+      "not_installed": "Không tìm thấy Claude CLI.",
+      "not_logged_in": "Claude chưa đăng nhập. Hãy chạy claude và đăng nhập.",
+      "usage_limited": "Đã hết hạn mức dùng Claude.",
+      "isolation_failed": "Không cô lập được phiên Claude; đã dùng heuristic.",
+      "failed": "Phiên Claude thất bại."
+    },
+    "unknown": "Đã có lỗi xảy ra.",
+    "retry": "Thử lại"
+  },
+  "analysis": {
+    "title": "Phân tích build",
+    "class": "Class",
+    "profile": "Kiểu chấm điểm",
+    "explain": "Nhờ Claude giải thích các build đứng đầu",
+    "noLeague": "Hãy chọn league trong Cài đặt trước.",
+    "start": "Bắt đầu phân tích",
+    "cancel": "Huỷ",
+    "busyHint": "Đang có một phân tích chạy; cài engine và phân tích khác sẽ chờ đến khi xong.",
+    "patchNotes": "Patch notes (tuỳ chọn)",
+    "patchNotesHint": "Dán patch notes của league để định hướng danh sách chọn.",
+    "cancelled": "Đã huỷ phân tích."
+  },
+  "profile": {
+    "bossing": "Đánh boss",
+    "mapping": "Farm map",
+    "balanced": "Cân bằng",
+    "hardcore": "Hardcore"
+  },
+  "progress": {
+    "title": "Tiến độ",
+    "count": "{{done}}/{{total}}",
+    "elapsed": "đã chạy {{secs}}s",
+    "llmTurns": "Lượt Claude: {{n}}",
+    "stage": {
+      "preparing": "Chuẩn bị",
+      "league_diff": "Thay đổi league",
+      "shortlist": "Danh sách chọn",
+      "skeleton": "Khung build",
+      "optimize": "Tối ưu",
+      "explain": "Giải thích",
+      "build": "Tạo job"
+    }
+  },
+  "llm": {
+    "off": "Claude: tắt",
+    "notInstalled": "Không tìm thấy Claude CLI",
+    "confirm": "Dùng Claude CLI tại {{path}}?",
+    "useThis": "Dùng",
+    "checking": "Đang kiểm tra Claude…",
+    "ready": "Claude sẵn sàng ({{version}})"
+  },
+  "ranking": {
+    "title": "Xếp hạng",
+    "sourceLlm": "Danh sách do Claude chọn ({{model}})",
+    "sourceFallback": "Danh sách theo heuristic (Claude không dùng được: {{reason}})",
+    "sourceHeuristic": "Danh sách theo heuristic",
+    "meta": "PoB {{version}} · {{mins}} phút trước",
+    "column": "Hạng {{rank}}",
+    "dps": "{{dps}} DPS",
+    "invalid": "(chưa đủ yêu cầu)",
+    "aiPick": "AI chọn",
+    "failedJob": "Phân tích thất bại: {{n}} combo lỗi.",
+    "degraded": "Kết quả một phần: {{n}} combo lỗi.",
+    "unranked": "Không xếp hạng"
+  },
+  "defence": {
+    "energy_shield": "Energy shield",
+    "life": "Máu",
+    "evasion": "Né tránh",
+    "hybrid": "Kết hợp"
+  },
+  "detail": {
+    "title": "Chi tiết build",
+    "noTier": "Không có build cho mức này.",
+    "invalid": "PoB báo build này chưa đủ yêu cầu.",
+    "gems": "Gem kỹ năng chính",
+    "gearNote": "Trang bị: mẫu đồ hiếm \"{{template}}\" (không phải đồ thật).",
+    "configNote": "Số liệu là kết quả Path of Building theo cấu hình kẻ địch của kiểu chấm điểm này.",
+    "rationale": "Vì sao chọn build này",
+    "aiWarning": "Do AI viết, có thể sai.",
+    "copyCode": "Sao chép mã PoB",
+    "copied": "Đã chép",
+    "copyManually": "Không chép được vào clipboard; hãy chép mã bên dưới:",
+    "explainFailed": "Không có giải thích AI: {{reason}}"
+  },
+  "tier": {
+    "league_start": "Đầu league",
+    "mid": "Giữa",
+    "endgame": "Endgame",
+    "mirror": "Mirror"
+  },
+  "stat": {
+    "dps": "DPS",
+    "warnings": "Cảnh báo PoB",
+    "TotalEHP": "HP hiệu dụng",
+    "Life": "Máu",
+    "EnergyShield": "Energy shield",
+    "Spirit": "Spirit",
+    "FireResist": "Kháng lửa",
+    "ColdResist": "Kháng băng",
+    "LightningResist": "Kháng sét",
+    "ChaosResist": "Kháng chaos",
+    "PhysicalMaximumHitTaken": "Đòn vật lý tối đa chịu được",
+    "EffectiveMovementSpeedMod": "Tốc độ di chuyển"
+  },
+  "cached": {
+    "title": "Các phân tích trước"
+  },
+  "comboStatus": {
+    "ok": "ok",
+    "invalid": "chưa đủ yêu cầu",
+    "pruned": "bị loại sớm",
+    "failed": "lỗi"
+  }
+}
