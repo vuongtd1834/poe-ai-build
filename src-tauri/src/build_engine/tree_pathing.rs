@@ -23,7 +23,12 @@ pub fn plan_tree(g: &TreeGraph, allocated: &BTreeSet<u32>, req: &TreePlanRequest
     let mut alloc = allocated.clone();
     let mut budget = req.budget;
     let mut chunks = Vec::new();
-    let mut pending: Vec<u32> = req.targets.iter().copied().filter(|t| !alloc.contains(t)).collect();
+    let mut pending: Vec<u32> = req
+        .targets
+        .iter()
+        .copied()
+        .filter(|t| !alloc.contains(t))
+        .collect();
 
     // 1) Required targets: repeatedly take the nearest reachable one that fits the budget.
     while !pending.is_empty() {
@@ -42,28 +47,33 @@ pub fn plan_tree(g: &TreeGraph, allocated: &BTreeSet<u32>, req: &TreePlanRequest
     }
 
     // 2) Fill: best value-per-point path among nodes in scope, until nothing positive fits.
+    // Perf (tester finding): BFS only as deep as a fill step may go, and score paths by
+    // walking predecessors instead of building every path.
     while budget > 0 {
-        let reach = g.reach(&alloc);
-        let mut best: Option<(f64, u32, Vec<u32>)> = None;
-        for node in g.nodes() {
-            if alloc.contains(&node.id) || node.ascendancy.as_deref() != req.ascendancy || node.is_attribute {
+        let reach = g.reach_within(&alloc, budget.min(req.max_fill_path));
+        let mut best: Option<(f64, u32)> = None;
+        for (id, d) in reach.reached() {
+            let Some(node) = g.node(id) else { continue };
+            // A zero-value end node never beats the valued node before it on the same path
+            // (same sum, longer path).
+            if node.ascendancy.as_deref() != req.ascendancy
+                || node.is_attribute
+                || (req.value)(id) <= 0.0
+            {
                 continue;
             }
-            let Some(d) = reach.distance(node.id) else { continue };
-            if d == 0 || d > budget || d > req.max_fill_path {
-                continue;
-            }
-            let path = reach.path_to(node.id).unwrap_or_default();
-            let ratio = path.iter().map(|&id| (req.value)(id)).sum::<f64>() / d as f64;
-            let better = match &best {
+            let ratio = reach.path_sum(id, |n| (req.value)(n)) / d as f64;
+            let better = match best {
                 None => ratio > 0.0,
-                Some((r, id, _)) => ratio > *r + 1e-12 || ((ratio - *r).abs() <= 1e-12 && node.id < *id),
+                Some((r, b)) => ratio > r + 1e-12 || ((ratio - r).abs() <= 1e-12 && id < b),
             };
             if better {
-                best = Some((ratio, node.id, path));
+                best = Some((ratio, id));
             }
         }
-        let Some((_, _, path)) = best else { break };
+        let Some(path) = best.and_then(|(_, id)| reach.path_to(id)) else {
+            break;
+        };
         budget -= path.len() as u32;
         alloc.extend(path.iter().copied());
         chunks.push(path);
@@ -80,15 +90,49 @@ mod tests {
     fn targets_first_then_value_fill_within_budget() {
         let g = sample();
         let alloc: BTreeSet<u32> = [1, 9].into();
-        let value = |id: u32| if id == 5 { 2.0 } else if id == 10 { 3.0 } else { 0.0 };
-        let req = TreePlanRequest { targets: &[4], value: &value, budget: 4, ascendancy: None, max_fill_path: 3 };
+        let value = |id: u32| {
+            if id == 5 {
+                2.0
+            } else if id == 10 {
+                3.0
+            } else {
+                0.0
+            }
+        };
+        let req = TreePlanRequest {
+            targets: &[4],
+            value: &value,
+            budget: 4,
+            ascendancy: None,
+            max_fill_path: 3,
+        };
         let chunks = plan_tree(&g, &alloc, &req);
-        assert_eq!(chunks, vec![vec![2, 3, 4], vec![5]], "target path, then the valuable node 5");
+        assert_eq!(
+            chunks,
+            vec![vec![2, 3, 4], vec![5]],
+            "target path, then the valuable node 5"
+        );
 
-        let asc = TreePlanRequest { targets: &[], value: &value, budget: 8, ascendancy: Some("Storm"), max_fill_path: 3 };
+        let asc = TreePlanRequest {
+            targets: &[],
+            value: &value,
+            budget: 8,
+            ascendancy: Some("Storm"),
+            max_fill_path: 3,
+        };
         assert_eq!(plan_tree(&g, &alloc, &asc), vec![vec![10]]);
 
-        let tight = TreePlanRequest { targets: &[4], value: &value, budget: 2, ascendancy: None, max_fill_path: 3 };
-        assert_eq!(plan_tree(&g, &alloc, &tight), vec![vec![2, 5]], "target does not fit; fill takes the valuable path");
+        let tight = TreePlanRequest {
+            targets: &[4],
+            value: &value,
+            budget: 2,
+            ascendancy: None,
+            max_fill_path: 3,
+        };
+        assert_eq!(
+            plan_tree(&g, &alloc, &tight),
+            vec![vec![2, 5]],
+            "target does not fit; fill takes the valuable path"
+        );
     }
 }

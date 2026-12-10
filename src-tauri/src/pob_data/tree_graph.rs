@@ -35,17 +35,45 @@ impl Reach {
         path.reverse();
         Some(path)
     }
+
+    /// Reached unallocated nodes with their distance (no order guarantee).
+    pub fn reached(&self) -> impl Iterator<Item = (u32, u32)> + '_ {
+        self.dist
+            .iter()
+            .filter(|(_, d)| **d > 0)
+            .map(|(&id, &d)| (id, d))
+    }
+
+    /// Sum of `f` over `path_to(target)` without allocating the path (0 if unreachable).
+    pub fn path_sum(&self, target: u32, f: impl Fn(u32) -> f64) -> f64 {
+        let mut sum = 0.0;
+        let mut cur = target;
+        while let Some(&p) = self.prev.get(&cur) {
+            sum += f(cur);
+            cur = p;
+        }
+        sum
+    }
 }
 
 impl TreeGraph {
     /// Alloc op for `path` (seed side first); every attribute node on it gets `attr`.
     pub fn alloc_op(&self, path: &[u32], attr: Attr) -> BuildOp {
-        let attrs = path.iter().filter(|id| self.node(**id).is_some_and(|n| n.is_attribute)).map(|&node| AttrChoice { node, attr }).collect();
-        BuildOp::Alloc { nodes: path.to_vec(), attrs }
+        let attrs = path
+            .iter()
+            .filter(|id| self.node(**id).is_some_and(|n| n.is_attribute))
+            .map(|&node| AttrChoice { node, attr })
+            .collect();
+        BuildOp::Alloc {
+            nodes: path.to_vec(),
+            attrs,
+        }
     }
 
     pub fn new(dump: &TreeDump) -> Self {
-        Self { nodes: dump.nodes.iter().map(|n| (n.id, n.clone())).collect() }
+        Self {
+            nodes: dump.nodes.iter().map(|n| (n.id, n.clone())).collect(),
+        }
     }
 
     pub fn node(&self, id: u32) -> Option<&TreeNode> {
@@ -62,6 +90,11 @@ impl TreeGraph {
 
     /// Multi-source BFS from every allocated node.
     pub fn reach(&self, allocated: &BTreeSet<u32>) -> Reach {
+        self.reach_within(allocated, u32::MAX)
+    }
+
+    /// BFS that stops expanding at `max_depth` (nodes farther away are not reached).
+    pub fn reach_within(&self, allocated: &BTreeSet<u32>, max_depth: u32) -> Reach {
         let mut dist = HashMap::new();
         let mut prev = HashMap::new();
         let mut queue = VecDeque::new();
@@ -74,10 +107,18 @@ impl TreeGraph {
         while let Some(id) = queue.pop_front() {
             let node = &self.nodes[&id];
             let d = dist[&id];
+            if d >= max_depth {
+                continue;
+            }
             let is_seed = !prev.contains_key(&id);
             for other_id in &node.linked {
-                let Some(other) = self.nodes.get(other_id) else { continue };
-                if dist.contains_key(other_id) || allocated.contains(other_id) || !self.traversable(other) {
+                let Some(other) = self.nodes.get(other_id) else {
+                    continue;
+                };
+                if dist.contains_key(other_id)
+                    || allocated.contains(other_id)
+                    || !self.traversable(other)
+                {
                     continue;
                 }
                 let same_asc = node.ascendancy == other.ascendancy;
@@ -95,12 +136,24 @@ impl TreeGraph {
     /// Same rule as the worker's connectivity check: every node reaches a start node
     /// through `set`, moving only between nodes of the same ascendancy.
     pub fn is_connected(&self, set: &BTreeSet<u32>) -> bool {
-        let mut seen: BTreeSet<u32> = set.iter().copied().filter(|id| self.nodes.get(id).is_some_and(TreeNode::is_start)).collect();
+        let mut seen: BTreeSet<u32> = set
+            .iter()
+            .copied()
+            .filter(|id| self.nodes.get(id).is_some_and(TreeNode::is_start))
+            .collect();
         let mut queue: VecDeque<u32> = seen.iter().copied().collect();
         while let Some(id) = queue.pop_front() {
-            let Some(node) = self.nodes.get(&id) else { continue };
+            let Some(node) = self.nodes.get(&id) else {
+                continue;
+            };
             for o in &node.linked {
-                if set.contains(o) && !seen.contains(o) && self.nodes.get(o).is_some_and(|n| n.ascendancy == node.ascendancy) {
+                if set.contains(o)
+                    && !seen.contains(o)
+                    && self
+                        .nodes
+                        .get(o)
+                        .is_some_and(|n| n.ascendancy == node.ascendancy)
+                {
                     seen.insert(*o);
                     queue.push_back(*o);
                 }
@@ -116,7 +169,11 @@ impl TreeGraph {
             .copied()
             .filter(|id| self.nodes.get(id).is_some_and(|n| !n.is_start()))
             .filter(|id| {
-                let degree = self.nodes[id].linked.iter().filter(|o| allocated.contains(o)).count();
+                let degree = self.nodes[id]
+                    .linked
+                    .iter()
+                    .filter(|o| allocated.contains(o))
+                    .count();
                 degree <= 1
             })
             .collect()
@@ -126,7 +183,11 @@ impl TreeGraph {
     pub fn points_used(&self, allocated: &BTreeSet<u32>) -> u32 {
         allocated
             .iter()
-            .filter(|id| self.nodes.get(id).is_some_and(|n| !n.is_start() && n.ascendancy.is_none()))
+            .filter(|id| {
+                self.nodes
+                    .get(id)
+                    .is_some_and(|n| !n.is_start() && n.ascendancy.is_none())
+            })
             .count() as u32
     }
 }
@@ -174,8 +235,16 @@ pub(crate) mod tests {
         let alloc: BTreeSet<u32> = [1, 9].into();
         let r = g.reach(&alloc);
         assert_eq!(r.path_to(4), Some(vec![2, 3, 4]));
-        assert_eq!(r.path_to(10), Some(vec![10]), "asc node reached from asc start only");
-        assert_eq!(g.reach(&[1].into()).path_to(10), None, "main tree cannot path into an ascendancy");
+        assert_eq!(
+            r.path_to(10),
+            Some(vec![10]),
+            "asc node reached from asc start only"
+        );
+        assert_eq!(
+            g.reach(&[1].into()).path_to(10),
+            None,
+            "main tree cannot path into an ascendancy"
+        );
     }
 
     #[test]

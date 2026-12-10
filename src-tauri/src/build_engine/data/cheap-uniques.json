@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "Hand-curated uniques that are cheap at league start (audit A13, validation session 1). poe.ninja has no PoE2 unique price endpoint (reports/ninja-unique-price-endpoint-check.md), so at league start only these uniques may be picked when the price is unknown. Review each league.",
+  "names": ["Goldrim", "Wanderlust", "Tabula Rasa", "Blackheart", "Bramblejack", "Meginord's Girdle", "Briarpatch"]
+}

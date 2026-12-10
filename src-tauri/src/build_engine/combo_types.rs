@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 pub enum Defence {
     EnergyShield,
     Life,
+    Evasion,
     Hybrid,
 }
 
@@ -34,7 +35,7 @@ pub struct ComboSpec {
     /// Notable names to prioritise (validated likewise).
     #[serde(default)]
     pub target_notables: Vec<String>,
-    /// Rare template set id (`rare-item-templates.json`).
+    /// Rare template id `<weapon kit>+<armour set>` (`rare-item-templates.json`).
     pub item_template: String,
     pub source: ComboSource,
     #[serde(default)]
@@ -42,13 +43,21 @@ pub struct ComboSpec {
 }
 
 impl ComboSpec {
+    /// Weapon kit part of `item_template` (`bow` in `bow+evasion`).
+    pub fn weapon_kit(&self) -> &str {
+        self.item_template.split('+').next().unwrap_or("")
+    }
+
     pub fn make_id(class: &str, asc: &str, skill: &str, defence: Defence) -> String {
         let d = match defence {
             Defence::EnergyShield => "es",
             Defence::Life => "life",
+            Defence::Evasion => "evasion",
             Defence::Hybrid => "hybrid",
         };
-        format!("{class}/{asc}/{skill}/{d}").to_lowercase().replace(' ', "-")
+        format!("{class}/{asc}/{skill}/{d}")
+            .to_lowercase()
+            .replace(' ', "-")
     }
 }
 
@@ -59,7 +68,12 @@ mod tests {
     #[test]
     fn combo_id_is_stable_and_lowercase() {
         assert_eq!(
-            ComboSpec::make_id("Sorceress", "Stormweaver", "Lightning Arrow", Defence::EnergyShield),
+            ComboSpec::make_id(
+                "Sorceress",
+                "Stormweaver",
+                "Lightning Arrow",
+                Defence::EnergyShield
+            ),
             "sorceress/stormweaver/lightning-arrow/es"
         );
     }

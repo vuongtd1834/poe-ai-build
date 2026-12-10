@@ -1,23 +1,137 @@
 {
-  "version": 1,
+  "version": 2,
   "pob_commit": "473b801a0c64ab8d735f92077334e49134c4c8c5",
-  "note": "Static endgame rare templates (audit A13). Every line must parse in PoB (worker rejects unparsed lines). Verified once in the GUI by the user.",
-  "templates": [
+  "note": "Static endgame rare templates (audit A13), composed per build: weapon kit (by the main skill's weapon type) + armour set (by defence) + jewellery. Numbers are written for the endgame tier; other tiers scale them (budget_tiers rare_scale) and rewrite 'Item Level'. Every line must parse in PoB (the worker rejects unparsed lines; checked by rare_template_parse_tests). Verified once in the GUI by the user.",
+  "weapon_kits": [
     {
-      "id": "caster_es",
-      "description": "Int caster, energy shield, wand + focus, capped elemental resists",
+      "id": "caster",
+      "weapon_types": [],
+      "description": "Spells: wand + focus",
       "items": [
-        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Wand", "Runic Fork", "Item Level: 82", "Implicits: 0", "+3 to Level of all Spell Skills", "89% increased Spell Damage", "21% increased Cast Speed", "+38% to Critical Damage Bonus", "+40 to Intelligence"] },
-        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Focus", "Tasalian Focus", "Item Level: 82", "Implicits: 0", "+110 to maximum Energy Shield", "64% increased Spell Damage", "+30 to Intelligence", "+38% to Lightning Resistance"] },
-        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Crown", "Kamasan Tiara", "Item Level: 82", "Implicits: 0", "+80 to maximum Energy Shield", "+40% to Lightning Resistance", "+30 to Intelligence", "+70 to maximum Mana"] },
-        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Robe", "Sacramental Robe", "Item Level: 82", "Implicits: 0", "+120 to maximum Energy Shield", "90% increased Energy Shield", "+40 to Intelligence", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
-        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Gloves", "Vaal Gloves", "Item Level: 82", "Implicits: 0", "+60 to maximum Energy Shield", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Dexterity"] },
-        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Boots", "Sandsworn Sandals", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+60 to maximum Energy Shield", "+35% to Cold Resistance", "+30 to Strength"] },
-        { "slot": "Amulet", "lines": ["Rarity: RARE", "pob-ai Amulet", "Lapis Amulet", "Item Level: 82", "Implicits: 0", "+60 to maximum Energy Shield", "+30 to Intelligence", "+35% to Lightning Resistance", "+20% to all Elemental Resistances"] },
-        { "slot": "Ring 1", "lines": ["Rarity: RARE", "pob-ai Ring", "Sapphire Ring", "Item Level: 82", "Implicits: 0", "+40% to Fire Resistance", "+80 to maximum Mana", "+25 to Strength"] },
-        { "slot": "Ring 2", "lines": ["Rarity: RARE", "pob-ai Ring", "Ruby Ring", "Item Level: 82", "Implicits: 0", "+40% to Cold Resistance", "+80 to maximum Mana", "+25 to Dexterity"] },
-        { "slot": "Belt", "lines": ["Rarity: RARE", "pob-ai Belt", "Linen Belt", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+40% to Lightning Resistance", "+25% to Chaos Resistance"] }
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Wand", "Dueling Wand", "Item Level: 82", "Implicits: 0", "+3 to Level of all Spell Skills", "89% increased Spell Damage", "21% increased Cast Speed", "+38% to Critical Damage Bonus", "+40 to Intelligence"] },
+        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Focus", "Tasalian Focus", "Item Level: 82", "Implicits: 0", "+110 to maximum Energy Shield", "64% increased Spell Damage", "+30 to Intelligence", "+38% to Lightning Resistance"] }
+      ]
+    },
+    {
+      "id": "bow",
+      "weapon_types": ["Bow"],
+      "description": "Bow + quiver",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Bow", "Fanatic Bow", "Item Level: 82", "Implicits: 0", "Adds 40 to 75 Physical Damage", "150% increased Physical Damage", "18% increased Attack Speed", "+3 to Level of all Projectile Skills", "+40 to Dexterity"] },
+        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Quiver", "Visceral Quiver", "Item Level: 82", "Implicits: 0", "Adds 12 to 22 Physical Damage to Attacks", "30% increased Critical Hit Chance for Attacks", "+38% to Lightning Resistance", "+80 to maximum Life"] }
+      ]
+    },
+    {
+      "id": "crossbow",
+      "weapon_types": ["Crossbow"],
+      "description": "Two-handed crossbow",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Crossbow", "Siege Crossbow", "Item Level: 82", "Implicits: 0", "Adds 45 to 85 Physical Damage", "150% increased Physical Damage", "18% increased Attack Speed", "+3 to Level of all Projectile Skills", "+30 to Strength", "+30 to Dexterity"] }
+      ]
+    },
+    {
+      "id": "spear",
+      "weapon_types": ["Spear"],
+      "description": "Spear + buckler",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Spear", "Grand Spear", "Item Level: 82", "Implicits: 0", "Adds 35 to 65 Physical Damage", "150% increased Physical Damage", "18% increased Attack Speed", "+3 to Level of all Melee Skills", "+40 to Dexterity"] },
+        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Buckler", "Desert Buckler", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "100% increased Evasion Rating", "+38% to Lightning Resistance", "+30 to Dexterity"] }
+      ]
+    },
+    {
+      "id": "quarterstaff",
+      "weapon_types": ["Staff"],
+      "description": "Two-handed quarterstaff",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Quarterstaff", "Aegis Quarterstaff", "Item Level: 82", "Implicits: 0", "Adds 45 to 85 Physical Damage", "150% increased Physical Damage", "18% increased Attack Speed", "+3 to Level of all Melee Skills", "+40 to Dexterity"] }
+      ]
+    },
+    {
+      "id": "mace_2h",
+      "weapon_types": ["Two Hand Mace"],
+      "description": "Two-handed mace",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Greathammer", "Fanatic Greathammer", "Item Level: 82", "Implicits: 0", "Adds 55 to 100 Physical Damage", "150% increased Physical Damage", "12% increased Attack Speed", "+3 to Level of all Melee Skills", "+40 to Strength"] }
+      ]
+    },
+    {
+      "id": "mace_1h",
+      "weapon_types": ["One Hand Mace"],
+      "description": "One-handed mace + tower shield",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Hammer", "Fortified Hammer", "Item Level: 82", "Implicits: 0", "Adds 35 to 65 Physical Damage", "150% increased Physical Damage", "15% increased Attack Speed", "+3 to Level of all Melee Skills", "+40 to Strength"] },
+        { "slot": "Weapon 2", "lines": ["Rarity: RARE", "pob-ai Shield", "Tawhoan Tower Shield", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "100% increased Armour", "+38% to Lightning Resistance", "+30 to Strength"] }
+      ]
+    },
+    {
+      "id": "talisman",
+      "weapon_types": ["Talisman"],
+      "description": "Two-handed talisman",
+      "items": [
+        { "slot": "Weapon 1", "lines": ["Rarity: RARE", "pob-ai Talisman", "Maji Talisman", "Item Level: 82", "Implicits: 0", "Adds 45 to 85 Physical Damage", "150% increased Physical Damage", "15% increased Attack Speed", "+3 to Level of all Melee Skills", "+30 to Strength", "+30 to Intelligence"] }
       ]
     }
+  ],
+  "armour_sets": [
+    {
+      "id": "es",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Crown", "Ancestral Tiara", "Item Level: 82", "Implicits: 0", "+80 to maximum Energy Shield", "+40% to Lightning Resistance", "+30 to Intelligence", "+70 to maximum Mana"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Robe", "Feathered Raiment", "Item Level: 82", "Implicits: 0", "+120 to maximum Energy Shield", "90% increased Energy Shield", "+40 to Intelligence", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Gloves", "Sirenscale Gloves", "Item Level: 82", "Implicits: 0", "+60 to maximum Energy Shield", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Dexterity"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Boots", "Sekhema Sandals", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+60 to maximum Energy Shield", "+35% to Cold Resistance", "+30 to Strength"] }
+      ]
+    },
+    {
+      "id": "armour",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Helm", "Imperial Greathelm", "Item Level: 82", "Implicits: 0", "+100 to maximum Life", "80% increased Armour", "+40% to Lightning Resistance", "+30 to Strength"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Plate", "Warlord Cuirass", "Item Level: 82", "Implicits: 0", "+140 to maximum Life", "100% increased Armour", "+40 to Strength", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Gauntlets", "Massive Mitts", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Dexterity"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Greaves", "Tasalian Greaves", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+80 to maximum Life", "+35% to Cold Resistance", "+30 to Intelligence"] }
+      ]
+    },
+    {
+      "id": "evasion",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Cap", "Freebooter Cap", "Item Level: 82", "Implicits: 0", "+100 to maximum Life", "80% increased Evasion Rating", "+40% to Lightning Resistance", "+30 to Dexterity"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Coat", "Corsair Coat", "Item Level: 82", "Implicits: 0", "+140 to maximum Life", "100% increased Evasion Rating", "+40 to Dexterity", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Bracers", "Polished Bracers", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Strength"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Boots", "Drakeskin Boots", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+80 to maximum Life", "+35% to Cold Resistance", "+30 to Intelligence"] }
+      ]
+    },
+    {
+      "id": "armour_evasion",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Helm", "Gladiatorial Helm", "Item Level: 82", "Implicits: 0", "+100 to maximum Life", "80% increased Armour and Evasion", "+40% to Lightning Resistance", "+30 to Strength"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Mail", "Thane Mail", "Item Level: 82", "Implicits: 0", "+140 to maximum Life", "100% increased Armour and Evasion", "+40 to Dexterity", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Gauntlets", "Blacksteel Gauntlets", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Intelligence"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Sabatons", "Blacksteel Sabatons", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+80 to maximum Life", "+35% to Cold Resistance", "+30 to Dexterity"] }
+      ]
+    },
+    {
+      "id": "armour_es",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Crown", "Cryptic Crown", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+50 to maximum Energy Shield", "+40% to Lightning Resistance", "+30 to Strength"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Mantle", "Seastorm Mantle", "Item Level: 82", "Implicits: 0", "+120 to maximum Life", "+80 to maximum Energy Shield", "+40 to Intelligence", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Cuffs", "Adherent Cuffs", "Item Level: 82", "Implicits: 0", "+70 to maximum Life", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Dexterity"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Leggings", "Cryptic Leggings", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+70 to maximum Life", "+35% to Cold Resistance", "+30 to Intelligence"] }
+      ]
+    },
+    {
+      "id": "evasion_es",
+      "items": [
+        { "slot": "Helmet", "lines": ["Rarity: RARE", "pob-ai Mask", "Grinning Mask", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+50 to maximum Energy Shield", "+40% to Lightning Resistance", "+30 to Dexterity"] },
+        { "slot": "Body Armour", "lines": ["Rarity: RARE", "pob-ai Garb", "Austere Garb", "Item Level: 82", "Implicits: 0", "+120 to maximum Life", "+80 to maximum Energy Shield", "+40 to Intelligence", "+40% to Fire Resistance", "+40% to Cold Resistance"] },
+        { "slot": "Gloves", "lines": ["Rarity: RARE", "pob-ai Wraps", "Secured Wraps", "Item Level: 82", "Implicits: 0", "+70 to maximum Life", "+35% to Fire Resistance", "+25% to Chaos Resistance", "+30 to Strength"] },
+        { "slot": "Boots", "lines": ["Rarity: RARE", "pob-ai Shoes", "Daggerfoot Shoes", "Item Level: 82", "Implicits: 0", "30% increased Movement Speed", "+70 to maximum Life", "+35% to Cold Resistance", "+30 to Dexterity"] }
+      ]
+    }
+  ],
+  "jewellery": [
+    { "slot": "Amulet", "lines": ["Rarity: RARE", "pob-ai Amulet", "Gold Amulet", "Item Level: 82", "Implicits: 0", "+60 to maximum Life", "+30 to all Attributes", "+35% to Lightning Resistance", "+20% to all Elemental Resistances"] },
+    { "slot": "Ring 1", "lines": ["Rarity: RARE", "pob-ai Ring", "Sapphire Ring", "Item Level: 82", "Implicits: 0", "+40% to Fire Resistance", "+60 to maximum Life", "+25 to Strength"] },
+    { "slot": "Ring 2", "lines": ["Rarity: RARE", "pob-ai Ring", "Ruby Ring", "Item Level: 82", "Implicits: 0", "+40% to Cold Resistance", "+60 to maximum Life", "+25 to Dexterity"] },
+    { "slot": "Belt", "lines": ["Rarity: RARE", "pob-ai Belt", "Heavy Belt", "Item Level: 82", "Implicits: 0", "+80 to maximum Life", "+40% to Lightning Resistance", "+25% to Chaos Resistance"] }
   ]
 }

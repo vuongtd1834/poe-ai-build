@@ -9,6 +9,25 @@ pub struct DataDump {
     pub tree: TreeDump,
     #[serde(deserialize_with = "lua_list")]
     pub gems: Vec<GemInfo>,
+    #[serde(default, deserialize_with = "lua_list")]
+    pub uniques: Vec<UniqueInfo>,
+}
+
+/// A unique item from PoB's data (`data.uniques`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UniqueInfo {
+    pub name: String,
+    pub base: String,
+    /// PoB item type: `Ring`, `Body Armour`, `Bow`, ...
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub req_level: f64,
+    /// Every mod line of the current variant is supported by PoB (strict `set_item` accepts it).
+    #[serde(default)]
+    pub supported: bool,
+    /// PoB item text (`Rarity: UNIQUE` + PoB's raw unique text).
+    pub raw: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -61,6 +80,13 @@ pub struct ClassInfo {
     pub start_node: Option<u32>,
     #[serde(default, deserialize_with = "lua_list")]
     pub ascendancies: Vec<AscendancyInfo>,
+    /// Class base attributes from the tree data (Sorceress: 7/7/15).
+    #[serde(default)]
+    pub base_str: f64,
+    #[serde(default)]
+    pub base_dex: f64,
+    #[serde(default)]
+    pub base_int: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -91,6 +117,9 @@ pub struct GemInfo {
     pub family: String,
     #[serde(default, deserialize_with = "lua_list")]
     pub skill_types: Vec<String>,
+    /// Weapon types the skill requires (PoB `weaponTypes`; empty = none, e.g. spells).
+    #[serde(default, deserialize_with = "lua_list")]
+    pub weapon_types: Vec<String>,
     /// Supports only: active gem names this support can support (PoB matching).
     #[serde(default, deserialize_with = "lua_list")]
     pub supports_actives: Vec<String>,

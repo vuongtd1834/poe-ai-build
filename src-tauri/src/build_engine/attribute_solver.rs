@@ -41,7 +41,11 @@ pub fn solve_attributes(input: &AttributeInput) -> Vec<AttrChoice> {
         need[idx(a)] = (gap / bonus).ceil() as usize;
     }
     let mut order: Vec<Attr> = Attr::ALL.to_vec();
-    order.sort_by(|x, y| need[idx(*y)].cmp(&need[idx(*x)]).then(idx(*x).cmp(&idx(*y))));
+    order.sort_by(|x, y| {
+        need[idx(*y)]
+            .cmp(&need[idx(*x)])
+            .then(idx(*x).cmp(&idx(*y)))
+    });
     let mut left = nodes.len();
     for a in &order {
         need[idx(*a)] = need[idx(*a)].min(left);
@@ -59,14 +63,22 @@ pub fn solve_attributes(input: &AttributeInput) -> Vec<AttrChoice> {
         }
     }
     for t in target.iter_mut().filter(|t| t.is_none()) {
-        let a = order.iter().chain(std::iter::once(&input.primary)).find(|a| quota[idx(**a)] > 0).copied().unwrap_or(input.primary);
+        let a = order
+            .iter()
+            .chain(std::iter::once(&input.primary))
+            .find(|a| quota[idx(**a)] > 0)
+            .copied()
+            .unwrap_or(input.primary);
         quota[idx(a)] = quota[idx(a)].saturating_sub(1);
         *t = Some(a);
     }
     nodes
         .iter()
         .zip(target)
-        .filter_map(|((id, cur), t)| t.filter(|t| t != cur).map(|attr| AttrChoice { node: *id, attr }))
+        .filter_map(|((id, cur), t)| {
+            t.filter(|t| t != cur)
+                .map(|attr| AttrChoice { node: *id, attr })
+        })
         .collect()
 }
 
@@ -77,19 +89,60 @@ mod tests {
     #[test]
     fn covers_deficits_then_primary_with_fewest_flips() {
         // 4 Int nodes; Str total 10 needs 18 (2 nodes), Int has plenty.
-        let nodes = [(1, Attr::Int), (2, Attr::Int), (3, Attr::Int), (4, Attr::Int)];
-        let input = AttributeInput { nodes: &nodes, totals: [10.0, 20.0, 120.0], reqs: [18.0, 0.0, 90.0], bonus: 5.0, primary: Attr::Int };
+        let nodes = [
+            (1, Attr::Int),
+            (2, Attr::Int),
+            (3, Attr::Int),
+            (4, Attr::Int),
+        ];
+        let input = AttributeInput {
+            nodes: &nodes,
+            totals: [10.0, 20.0, 120.0],
+            reqs: [18.0, 0.0, 90.0],
+            bonus: 5.0,
+            primary: Attr::Int,
+        };
         let flips = solve_attributes(&input);
-        assert_eq!(flips, vec![AttrChoice { node: 3, attr: Attr::Str }, AttrChoice { node: 4, attr: Attr::Str }]);
+        assert_eq!(
+            flips,
+            vec![
+                AttrChoice {
+                    node: 3,
+                    attr: Attr::Str
+                },
+                AttrChoice {
+                    node: 4,
+                    attr: Attr::Str
+                }
+            ]
+        );
     }
 
     #[test]
     fn already_valid_means_no_flips_and_spare_nodes_go_primary() {
         let nodes = [(7, Attr::Dex), (8, Attr::Int)];
-        let input = AttributeInput { nodes: &nodes, totals: [20.0, 20.0, 100.0], reqs: [0.0, 0.0, 50.0], bonus: 5.0, primary: Attr::Int };
-        assert_eq!(solve_attributes(&input), vec![AttrChoice { node: 7, attr: Attr::Int }]);
+        let input = AttributeInput {
+            nodes: &nodes,
+            totals: [20.0, 20.0, 100.0],
+            reqs: [0.0, 0.0, 50.0],
+            bonus: 5.0,
+            primary: Attr::Int,
+        };
+        assert_eq!(
+            solve_attributes(&input),
+            vec![AttrChoice {
+                node: 7,
+                attr: Attr::Int
+            }]
+        );
         let ok = [(8, Attr::Int)];
-        let input = AttributeInput { nodes: &ok, totals: [0.0, 0.0, 100.0], reqs: [0.0, 0.0, 50.0], bonus: 5.0, primary: Attr::Int };
+        let input = AttributeInput {
+            nodes: &ok,
+            totals: [0.0, 0.0, 100.0],
+            reqs: [0.0, 0.0, 50.0],
+            bonus: 5.0,
+            primary: Attr::Int,
+        };
         assert!(solve_attributes(&input).is_empty());
     }
 }

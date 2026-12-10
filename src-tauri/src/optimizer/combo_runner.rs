@@ -11,7 +11,7 @@ use super::greedy_optimizer::{optimize, Limits, OptimizeInput, OptimizeOutcome};
 use crate::build_engine::combo_types::ComboSpec;
 use crate::build_engine::node_valuation::NodeValuation;
 use crate::build_engine::scoring_profiles::{is_valid, ScoringProfile};
-use crate::build_engine::skeleton_builder::{build_skeleton, primary_attr};
+use crate::build_engine::skeleton_builder::{build_skeleton, class_primary, SkeletonOptions};
 use crate::pob_data::data_dump_types::DataDump;
 use crate::pob_data::tree_graph::TreeGraph;
 use crate::pob_worker::rpc_protocol::StatsSummary;
@@ -41,7 +41,11 @@ pub fn run_combo(
     cancel: &AtomicBool,
 ) -> Result<ComboResult, EngineError> {
     let t0 = Instant::now();
-    let skeleton = build_skeleton(s, combo, dump, g)?;
+    let opts = SkeletonOptions {
+        profile: profile.name.clone(),
+        ..SkeletonOptions::default()
+    };
+    let skeleton = build_skeleton(s, combo, dump, g, &opts)?;
     let skeleton_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     let valuation = NodeValuation::for_combo(combo);
@@ -53,7 +57,7 @@ pub fn run_combo(
             g,
             value: &value,
             profile,
-            primary: primary_attr(&combo.class_name),
+            primary: class_primary(dump, &combo.class_name),
             main_group: skeleton.gem_plan.gems.clone(),
             alternates: skeleton.gem_plan.alternates.clone(),
             limits,

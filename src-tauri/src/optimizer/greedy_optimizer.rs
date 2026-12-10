@@ -19,12 +19,20 @@ pub struct Limits {
     pub max_snapshot_evals: usize,
     pub max_iters: usize,
     pub min_gain_abs: f64,
+    /// Only attribute-deficit fixes (league-start derivation, halving repair pass).
+    pub deficit_only: bool,
 }
 
 impl Default for Limits {
     fn default() -> Self {
         // Revision 1 (plan.md): 2000 fast evals, snapshot moves capped at 200 per combo.
-        Self { max_evals: 2000, max_snapshot_evals: 200, max_iters: 40, min_gain_abs: 0.005 }
+        Self {
+            max_evals: 2000,
+            max_snapshot_evals: 200,
+            max_iters: 40,
+            min_gain_abs: 0.005,
+            deficit_only: false,
+        }
     }
 }
 
@@ -58,7 +66,11 @@ pub struct OptimizeInput<'a> {
     pub limits: Limits,
 }
 
-pub fn optimize(s: &mut dyn BuildSession, input: OptimizeInput, cancel: &AtomicBool) -> Result<OptimizeOutcome, EngineError> {
+pub fn optimize(
+    s: &mut dyn BuildSession,
+    input: OptimizeInput,
+    cancel: &AtomicBool,
+) -> Result<OptimizeOutcome, EngineError> {
     let p = input.profile;
     let mut stats = s.calc()?;
     let mut score = p.score(&stats);
@@ -82,10 +94,16 @@ pub fn optimize(s: &mut dyn BuildSession, input: OptimizeInput, cancel: &AtomicB
             main_group: &group,
             alternates: &alternates,
             max_add_path: 4,
-            tree_adds: 12,
-            swap_branches: 4,
+            tree_adds: if input.limits.deficit_only { 0 } else { 12 },
+            swap_branches: if input.limits.deficit_only { 0 } else { 4 },
             swap_adds: 3,
-            support_swaps: if snapshot_evals < input.limits.max_snapshot_evals { 10 } else { 0 },
+            support_swaps: if !input.limits.deficit_only
+                && snapshot_evals < input.limits.max_snapshot_evals
+            {
+                10
+            } else {
+                0
+            },
         };
         let mut cands = generate_moves(&ctx);
         cands.truncate(input.limits.max_evals - evals);
@@ -94,36 +112,67 @@ pub fn optimize(s: &mut dyn BuildSession, input: OptimizeInput, cancel: &AtomicB
         }
         let batch: Vec<_> = cands.iter().map(|c| c.ops.clone()).collect();
         let results = s.eval(&batch)?;
+        if results.len() != batch.len() {
+            // Review L3: a short or long answer means the worker lost track of the batch.
+            return Err(EngineError::WorkerDirty(format!(
+                "eval returned {} results for {} candidates",
+                results.len(),
+                batch.len()
+            )));
+        }
         evals += cands.len();
         snapshot_evals += batch.iter().filter(|ops| !is_fast_path(ops)).count();
 
+        // A valid build never takes an invalid candidate; an invalid build takes any valid
+        // candidate first, whatever its score (review L4: validity before score).
         let cur_valid = is_valid(&stats);
-        let mut best: Option<(usize, f64)> = None;
+        let mut best: Option<(usize, bool, f64)> = None;
         for (i, r) in results.iter().enumerate() {
             let Some(st) = &r.stats else { continue };
-            if cur_valid && !is_valid(st) {
+            let valid = is_valid(st);
+            if cur_valid && !valid {
                 continue;
             }
             let sc = p.score(st);
-            if best.is_none_or(|(_, b)| sc > b) {
-                best = Some((i, sc));
+            if best.is_none_or(|(_, bv, b)| (valid, sc) > (bv, b)) {
+                best = Some((i, valid, sc));
             }
         }
-        let Some((i, best_score)) = best else { break };
+        let Some((i, best_valid, best_score)) = best else {
+            break;
+        };
         let gain = best_score - score;
-        if gain <= input.limits.min_gain_abs {
+        let becomes_valid = !cur_valid && best_valid;
+        if !becomes_valid && gain <= input.limits.min_gain_abs {
             break;
         }
         let chosen = &cands[i];
         stats = s.commit(&chosen.ops)?;
         score = p.score(&stats);
         if let Some(new_group) = &chosen.new_group {
-            let dropped: Vec<GemSpec> = group.iter().filter(|g| !new_group.contains(g)).cloned().collect();
+            let dropped: Vec<GemSpec> = group
+                .iter()
+                .filter(|g| !new_group.contains(g))
+                .cloned()
+                .collect();
             alternates.retain(|a| !new_group.contains(a));
             alternates.extend(dropped);
             group = new_group.clone();
         }
-        trace.push(StepTrace { kind: format!("{:?}", chosen.kind), gain, score });
+        trace.push(StepTrace {
+            kind: format!("{:?}", chosen.kind),
+            gain,
+            score,
+        });
     }
-    Ok(OptimizeOutcome { start_score, final_score: score, iterations, evals, snapshot_evals, trace, stats, main_group: group })
+    Ok(OptimizeOutcome {
+        start_score,
+        final_score: score,
+        iterations,
+        evals,
+        snapshot_evals,
+        trace,
+        stats,
+        main_group: group,
+    })
 }

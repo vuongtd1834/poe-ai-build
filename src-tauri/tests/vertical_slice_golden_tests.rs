@@ -6,6 +6,7 @@ mod common;
 
 use std::sync::atomic::AtomicBool;
 
+use pob_ai::build_engine::budget_tiers::Tier;
 use pob_ai::build_engine::rare_item_templates::template_ops;
 use pob_ai::build_engine::scoring_profiles::ScoringProfile;
 use pob_ai::llm::heuristic_shortlist::shortlist;
@@ -23,29 +24,57 @@ fn run_top(n: usize) -> Option<Vec<ComboResult>> {
     let cancel = AtomicBool::new(false);
     let combos = shortlist(&dump, "Sorceress", n);
     assert_eq!(combos.len(), n);
-    let limits = Limits { max_evals: 300, max_snapshot_evals: 40, ..Limits::default() };
-    Some(combos.iter().map(|c| run_combo(&mut w, c, &dump, &g, &profile, limits.clone(), &cancel).unwrap()).collect())
+    let limits = Limits {
+        max_evals: 300,
+        max_snapshot_evals: 40,
+        ..Limits::default()
+    };
+    Some(
+        combos
+            .iter()
+            .map(|c| run_combo(&mut w, c, &dump, &g, &profile, limits.clone(), &cancel).unwrap())
+            .collect(),
+    )
 }
 
 #[test]
 fn every_template_line_parses_in_pob() {
-    let Some(mut w) = common::spawn_worker() else { return };
+    let Some(mut w) = common::spawn_worker() else {
+        return;
+    };
     w.new_build("Sorceress", "Stormweaver", 90).unwrap();
     // set_item is strict: unknown bases or unparsed mod lines fail the commit.
-    let stats = w.commit_ops(&template_ops("caster_es").unwrap()).unwrap();
-    assert!(stats.stat("EnergyShield") > 1000.0, "ES from templates: {}", stats.stat("EnergyShield"));
+    let stats = w
+        .commit_ops(&template_ops("caster+es", Tier::Endgame).unwrap())
+        .unwrap();
+    assert!(
+        stats.stat("EnergyShield") > 1000.0,
+        "ES from templates: {}",
+        stats.stat("EnergyShield")
+    );
     for res in ["FireResist", "ColdResist", "LightningResist"] {
-        assert!(stats.stat(res) >= 75.0, "{res} capped by templates: {}", stats.stat(res));
+        assert!(
+            stats.stat(res) >= 75.0,
+            "{res} capped by templates: {}",
+            stats.stat(res)
+        );
     }
 }
 
 #[test]
 fn slice_builds_valid_improved_importable_and_deterministic_sorceress_builds() {
     let Some(first) = run_top(3) else { return };
-    let improved = first.iter().filter(|r| r.final_score > r.skeleton_score).count();
+    let improved = first
+        .iter()
+        .filter(|r| r.final_score > r.skeleton_score)
+        .count();
     assert!(improved >= 2, "optimizer improves >= 2 of 3: {improved}");
     for r in &first {
-        assert!(r.final_valid, "{} invalid: {:?}", r.combo.combo_id, r.stats.warnings);
+        assert!(
+            r.final_valid,
+            "{} invalid: {:?}",
+            r.combo.combo_id, r.stats.warnings
+        );
         assert!(r.stats.dps > 0.0, "{} has no dps", r.combo.combo_id);
         assert!(r.code.starts_with("eN"), "{}: code", r.combo.combo_id);
     }

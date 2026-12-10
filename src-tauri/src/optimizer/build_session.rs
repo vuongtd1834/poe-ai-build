@@ -16,10 +16,21 @@ pub enum EngineError {
     Plan(String),
     #[error("cancelled")]
     Cancelled,
+    /// Workers keep failing to start or keep crashing (circuit breaker open).
+    #[error("PoB worker failed repeatedly: {0}")]
+    StartupFailed(String),
+    /// The worker's state no longer matches the committed build (replay or fingerprint).
+    #[error("PoB worker state is invalid: {0}")]
+    WorkerDirty(String),
 }
 
 pub trait BuildSession {
-    fn new_build(&mut self, class: &str, ascendancy: &str, level: u32) -> Result<StatsSummary, EngineError>;
+    fn new_build(
+        &mut self,
+        class: &str,
+        ascendancy: &str,
+        level: u32,
+    ) -> Result<StatsSummary, EngineError>;
     /// Evaluate candidate op lists without changing the committed build.
     fn eval(&mut self, candidates: &[Vec<BuildOp>]) -> Result<Vec<EvalResult>, EngineError>;
     /// Apply ops for real (transactional).
@@ -28,10 +39,21 @@ pub trait BuildSession {
     fn calc(&mut self) -> Result<StatsSummary, EngineError>;
     fn dump(&mut self) -> Result<DataDump, EngineError>;
     fn export_code(&mut self) -> Result<String, EngineError>;
+    /// Replace the committed build with a PoB code (tier derivation restarts from endgame).
+    fn load_code(&mut self, _code: &str) -> Result<StatsSummary, EngineError> {
+        Err(EngineError::Plan(
+            "this session cannot load PoB codes".into(),
+        ))
+    }
 }
 
 impl BuildSession for WorkerProcess {
-    fn new_build(&mut self, class: &str, ascendancy: &str, level: u32) -> Result<StatsSummary, EngineError> {
+    fn new_build(
+        &mut self,
+        class: &str,
+        ascendancy: &str,
+        level: u32,
+    ) -> Result<StatsSummary, EngineError> {
         Ok(WorkerProcess::new_build(self, class, ascendancy, level)?)
     }
     fn eval(&mut self, candidates: &[Vec<BuildOp>]) -> Result<Vec<EvalResult>, EngineError> {
@@ -51,5 +73,8 @@ impl BuildSession for WorkerProcess {
     }
     fn export_code(&mut self) -> Result<String, EngineError> {
         Ok(WorkerProcess::export_code(self)?)
+    }
+    fn load_code(&mut self, code: &str) -> Result<StatsSummary, EngineError> {
+        Ok(WorkerProcess::load_code(self, code)?)
     }
 }

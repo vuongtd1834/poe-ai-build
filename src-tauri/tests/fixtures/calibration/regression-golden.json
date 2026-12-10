@@ -1,0 +1,34 @@
+{
+  "Druid": {
+    "combo_id": "druid/oracle/arc/hybrid",
+    "score": 6.468
+  },
+  "Huntress": {
+    "combo_id": "huntress/amazon/elemental-sundering/evasion",
+    "score": 3.528
+  },
+  "Mercenary": {
+    "combo_id": "mercenary/gemling-legionnaire/armour-piercing-rounds/hybrid",
+    "score": 9.323
+  },
+  "Monk": {
+    "combo_id": "monk/acolyte-of-chayula/falling-thunder/hybrid",
+    "score": 9.234
+  },
+  "Ranger": {
+    "combo_id": "ranger/deadeye/gas-arrow/evasion",
+    "score": 8.714
+  },
+  "Sorceress": {
+    "combo_id": "sorceress/stormweaver/arc/es",
+    "score": 6.784
+  },
+  "Warrior": {
+    "combo_id": "warrior/smith-of-kitava/armour-breaker/life",
+    "score": 8.906
+  },
+  "Witch": {
+    "combo_id": "witch/infernalist/fireball/es",
+    "score": 8.48
+  }
+}
