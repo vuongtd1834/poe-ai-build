@@ -2,6 +2,41 @@
 
 All notable changes to pob-ai. Newest first. Format: date, phase, summary.
 
+## Unreleased — Phases 4-9: engine, optimizer, Claude bridge, UI, CI and release
+
+**Status:** Phases 4-8 complete locally, pending user Windows and GUI checks. Phase 9 in progress (README, CI, release workflow done; smoke test and `v0.1.0` tag pending).
+**Code:** `src-tauri/` (Rust), `src/` (React + TypeScript), `.github/workflows/`.
+
+### Added
+- **Build engine (phase 4):** combo enumeration (ascendancy x main skill x defence), support fallback on PoB `SupportNotApplied`, rare item kits (weapon, armour, jewellery), four scoring profiles (`bossing`, `mapping`, `balanced`, `hardcore`), four budget tiers, config presets per profile x tier, unique selector with price rule.
+- **Optimizer (phase 5):** successive halving (keep 60%, min 6), attribute deficit moves, tier derivation (league start, mid, mirror), S/A/B/C ranking, parallel combo runner with per-combo retry, job status `complete` / `degraded` / `failed` (failed share over 30% fails the job).
+- **Worker pool (phase 3 follow-through):** pool sized by cores and RAM (max 8), spawn circuit breaker, RSS recycling, replay log for crash recovery, periodic fingerprint checks.
+- **Calibration (phase 6):** tier and profile numbers tuned; golden regression tests.
+- **Claude bridge and MCP server (phase 7):** `claude -p` sessions with fail-closed init gate, env allow-list, isolation flags, per-session loopback MCP server with bearer token and three tools with hard caps; heuristic fallback when the LLM is off or fails.
+- **League context (phase 7):** data diff against the league baseline PoB version; patch notes store (50 000 char cap).
+- **Analysis orchestrator (phase 7):** one job at a time, cache keyed on inputs (PoB version, engine version, prices, patch notes, LLM settings), shortlist checkpoints, cache only for complete non-fallback results.
+- **UI (phase 8):** analysis setup and progress, ranking board, build detail with copy of PoB code, cached results, patch notes editor, LLM status chip, settings, PoB install state; English and Vietnamese.
+- **CI and release (phase 9):** Linux and Windows CI jobs (lint, typecheck, anti-ban check, tests, release exe run as PoB worker); tag-triggered portable zip with Windows Defender scan and draft release.
+- **Docs:** project README; system architecture, code standards and roadmap refreshed to phase 9.
+
+### Security fixes (phase 7 review)
+- **C1:** MCP server stop order. Token revoked first, then in-flight requests get at most 2 s; the job reads submitted values only after revoke.
+- **H1:** Claude CLI `.cmd` shim on Windows resolved to a safe run path (no cmd.exe).
+- **H2:** Fallback shortlists and failed explanations are no longer cached. A later run retries the LLM.
+- **H3:** Untrusted text delimiter cannot be closed by input: `<` and `>` escaped in `<data>` blocks.
+- **M1/M2:** Pipe deadlock. stderr is drained, stdin is written on its own thread, stdout is read on a channel, so timeouts and cancel always run.
+- **M4:** LLM session directories live under app data (`<data>/llm-sessions`), not the system temp dir.
+
+### Changed
+- Scoring profiles extended from `bossing` and `balanced` to four; `WEIGHTS_VERSION` 4.
+- Engine version now includes tier, weight, and config preset versions; cache entries from earlier versions are not reused.
+
+### Known Gaps
+- No Windows run yet for the worker, Job Object, scratch dir ACL, or the Claude bridge.
+- Phase 1 review items L1-L9, L11 still open where not fixed in later phases (see [System architecture](./system-architecture.md) section 20).
+- Spike directory and `spike-windows.yml` remain until Phase 0 final GO.
+- No `v0.1.0` release yet.
+
 ## 2026-12-09 — Phase 1: Vertical slice (1 class, 1 worker, CLI)
 
 **Status:** code complete. Pending user GUI checks (stats ±1%, code import, rare template lines).

@@ -7,6 +7,8 @@
 - Next: [Phase 9](./phase-09-docs-windows-ci-release-smoke.md)
 
 ## Overview
+- Status (2026-12-10): complete locally. Review 8/10 (reports/code-reviewer-261210-phase-08-ui.md); M1 result kept on busy/cancel, M2 clipboard textarea fallback, M3 explainFailure note fixed; unranked combos listed; Rust test checks UI fixture vs serde.
+- Open gaps (deferred): explicit Resume (checkpoint reused silently), Re-run on cached result, Explain-only re-run (also P7 L13), uniques/price-unknown badge, config preset name, shortlist source in progress panel, Claude path confirm lives in status chip (not Settings), friendly not-logged-in/version-too-old text, live cache age, tab keyboard nav.
 - Priority: P1. Status: pending. Effort: 14h. Depends: phase 7 (sequential, solo). <!-- audit A1 -->
 - React 19 single window; components tested against fake bridge.
 
@@ -55,15 +57,15 @@ Removed vs original plan: `validation-panel.tsx`, `settings-profile-weights-edit
 9. i18n + Vitest.
 
 ## Todo List
-- [ ] Contract types + fake bridge fixture
-- [ ] Reducer/controller
-- [ ] Status chips, PoB panel (install disabled during job) <!-- audit A7 -->
+- [x] Contract types + fake bridge fixture
+- [x] Reducer/controller
+- [x] Status chips, PoB panel (install disabled during job) <!-- audit A7 -->
 - [ ] Setup panel, cache age, resume, busy <!-- audit A14 -->
-- [ ] Progress panel (+ shortlist source) <!-- audit A14 -->
-- [ ] Ranking board + degraded banner <!-- audit A14 -->
+- [x] Progress panel (+ shortlist source) <!-- audit A14 -->
+- [x] Ranking board + degraded banner <!-- audit A14 -->
 - [ ] Build detail (preset, DPS source, price unknown, AI label, explain-only) <!-- audit A4, A9, A13, A14 -->
 - [ ] Settings 4 fields <!-- audit A1 -->
-- [ ] i18n + tests
+- [x] i18n + tests
 
 ## Success Criteria
 - lint/typecheck/vitest + i18n parity green.

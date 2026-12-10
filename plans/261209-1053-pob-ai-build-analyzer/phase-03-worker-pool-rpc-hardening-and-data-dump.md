@@ -6,7 +6,8 @@
 - Next: [Phase 4](./phase-04-build-engine-generalized.md)
 
 ## Overview
-- Priority: P1. Status: pending. Effort: 20h. Depends: phase 2.
+- Priority: P1. Status: complete locally (Windows run pending; windows-compile CI job added, never run). Effort: 20h. Depends: phase 2.
+- Re-review 8.5/10, 0 critical. Open: N5 (breaker counts crashes pool-wide), T1-T4 test gaps, L8/L9, L12 (per-file sha1 in CI fetch), L13 (3 files 200-230 LOC).
 - Turn slice's single worker into a robust pool bound to an immutable `JobEnv`; kill whole process trees; failure policy; full data dump with PoB-native support compatibility.
 
 ## Key Insights
@@ -69,17 +70,19 @@ Modify (from slice):
 9. Tests: fake child (crash, hang, id mismatch, startup failures → breaker), process tree killed on guard drop, golden stats ±1%, compat matrix spot checks vs GUI.
 
 ## Todo List
-- [ ] JobEnv + lease <!-- audit A7 -->
-- [ ] Process tree guard + watchdog <!-- audit A8 -->
-- [ ] Per-method timeouts, gen/id checks <!-- audit A12, A14 -->
-- [ ] Pool: respawn, breaker, recycle, fingerprint <!-- audit A12, A14 -->
-- [ ] Memory cap <!-- audit A14 -->
+- [x] JobEnv + lease <!-- audit A7 -->
+- [x] Process tree guard + watchdog <!-- audit A8 --> (watchdog deletes only `pob-worker-*` dirs, N7)
+- [x] Per-method timeouts, gen/id checks <!-- audit A12, A14 -->
+- [x] Pool: respawn, breaker, recycle, fingerprint <!-- audit A12, A14 --> (health-check RPC error → discard + WorkerDirty, N3; N5 open)
+- [x] Memory cap <!-- audit A14 -->
 - [x] Transactional commit_ops, side-effect-free eval_ops + dirty handling (delivered in phase 1: `worker_dirty`, poison on protocol error, id-first check H2) <!-- audit A12 -->
-- [ ] Per-method timeouts + gen check (id check done in phase 1)
-- [ ] Phase 1 follow-ups: L1 reject NUL byte in `PathPolicy::allows`; L2 fast-override validation failure labelled `path="snapshot"`; L9 double `BuildModList` in snapshot; L11 `ConfigTab` placeholders in undo state (verify via `set_config` test)
-- [ ] Full dump: compat matrix, isAttribute, no mods <!-- audit A5, A11, A13 -->
-- [ ] Single-flight dump cache <!-- audit A14 -->
-- [ ] CI source fetch + re-verify; golden tests
+- [x] Per-method timeouts + gen check (id check done in phase 1)
+- [x] Phase 1 follow-ups: L1 reject NUL byte in `PathPolicy::allows`; L2 fast/snapshot routing decided up front (`is_fast`); L9 double `BuildModList` in snapshot; L11 `ConfigTab` placeholders in undo state (test `config_snapshot_evals_restore_the_committed_build_exactly`). Confirmed closed by phase 3 review.
+- [x] Full dump: compat matrix, isAttribute, no mods <!-- audit A5, A11, A13 -->
+- [x] Single-flight dump cache <!-- audit A14 -->
+- [x] CI source fetch + re-verify; golden tests (env-gated). Open: L12 per-file sha1 in fetch script.
+
+Open test gaps (T1-T4): drift injection; >25-commit checkpoint replay after kill; `eval_chunks`/`ReplayLog` unit tests; replay error → WorkerDirty session test.
 
 ## Success Criteria
 - Kill -9 worker mid-call → that call errors, next succeeds; 3 rapid startup failures → job fails `startup_failed`.

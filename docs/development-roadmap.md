@@ -1,7 +1,7 @@
 # pob-ai Development Roadmap
 
 Living doc. Source of truth for phases: `plans/261209-1053-pob-ai-build-analyzer/plan.md`.
-Last updated: 2026-12-09.
+Last updated: 2026-12-10.
 
 ## Status Summary
 
@@ -9,9 +9,17 @@ Last updated: 2026-12-09.
 |---|---|---|
 | 0 Spike 0a GO/NO-GO | Provisional GO (Linux). Final GO pending user checks | ~80% |
 | 1 Vertical slice (Sorceress) | Code complete. Pending user GUI checks | Code done; sign-off open |
-| 2-9 | Pending | 0% |
+| 2 Tauri scaffold + pinned PoB source | Code present (installer, version store, UI shell). Sign-off not recorded | Code done |
+| 3 Worker pool, RPC hardening, data dump | Code present (pool, circuit breaker, replay log, dump cache). Sign-off not recorded | Code done |
+| 4 Build engine generalized | Complete locally. Pending user Windows and GUI checks | Code done |
+| 5 Optimizer + tiering | Complete locally. Pending user Windows and GUI checks | Code done |
+| 6 Calibration + tuning | Complete locally. Pending user Windows and GUI checks | Code done |
+| 7 MCP + Claude bridge + league diff + orchestrator | Complete locally. Pending user Windows and GUI checks | Code done |
+| 8 UI: ranking board + build detail | Complete locally. Pending user GUI checks | Code done |
+| 9 Docs + Windows CI + portable release + smoke | In progress: README, CI, release workflow done. Smoke and `v0.1.0` tag pending | In progress |
 
-Effort: plan total 190h. Phase 0 (8h) and Phase 1 (20h budget) are spent; Phase 1 actual hours are not recorded.
+Effort: plan total 190h. Phase 0 (8h) and Phase 1 (20h budget) are spent. Actual hours for phases 1-9 are not recorded.
+Phases run sequentially (solo dev).
 
 ## Phases
 
@@ -19,16 +27,14 @@ Effort: plan total 190h. Phase 0 (8h) and Phase 1 (20h budget) are spent; Phase 
 |---|---|---|---|---|
 | 0 | Spike 0a GO/NO-GO | 8h | Provisional GO | - |
 | 1 | Vertical slice: 1 class end-to-end (Sorceress pilot) | 20h | Code complete, pending GUI checks | 0 (GO) |
-| 2 | Tauri scaffold + pinned PoB source | 10h | Pending | 1 |
-| 3 | Worker pool, RPC hardening, data dump | 20h | Pending | 2 |
-| 4 | Build engine generalized | 50h | Pending | 3 |
-| 5 | Optimizer (endgame only) + tiering | 12h | Pending | 4 |
-| 6 | Calibration + tuning | 18h | Pending | 5 |
-| 7 | MCP + Claude bridge + league diff + orchestrator | 30h | Pending | 6 |
-| 8 | UI: ranking board + build detail | 14h | Pending | 7 |
-| 9 | Docs + Windows CI + portable release + smoke | 8h | Pending | 8 |
-
-Phases run sequentially (solo dev).
+| 2 | Tauri scaffold + pinned PoB source | 10h | Code present | 1 |
+| 3 | Worker pool, RPC hardening, data dump | 20h | Code present | 2 |
+| 4 | Build engine generalized | 50h | Complete locally | 3 |
+| 5 | Optimizer (endgame only) + tiering | 12h | Complete locally | 4 |
+| 6 | Calibration + tuning | 18h | Complete locally | 5 |
+| 7 | MCP + Claude bridge + league diff + orchestrator | 30h | Complete locally | 6 |
+| 8 | UI: ranking board + build detail | 14h | Complete locally | 7 |
+| 9 | Docs + Windows CI + portable release + smoke | 8h | In progress | 8 |
 
 ## Phase 0 Detail (Provisional GO)
 
@@ -52,32 +58,54 @@ Phases run sequentially (solo dev).
 
 ## Phase 1 Detail (Code Complete, Pending GUI Checks)
 
-What is built (`src-tauri/`):
 - Worker process with hermetic env, sandbox (9 escape tests), JSON-lines RPC, poison flag.
 - Batched `eval_ops` (fast calcFn and snapshot paths), transactional `commit_ops`.
 - Dump, tree graph, tree pathing, attribute solver, gem planner, static rare template, skeleton.
 - Greedy endgame optimizer (absolute-gain acceptance, log-based score).
-- Heuristic shortlist (top 3) and CLI with `--bench`.
-- Tests: 43 pass, clippy clean (2026-12-09).
-
-Code review (`reports/code-reviewer-261209-phase-01-vertical-slice.md`): H1, H2, M1-M4, M6 fixed. M5 partial. L10 fixed. Open: L1-L9, L11 (see [System architecture](./system-architecture.md) section 11).
+- Heuristic shortlist and `vertical_slice_cli` with `--bench`.
 
 Open items before Phase 1 sign-off:
 - [ ] User: import one slice output code (`vertical_slice_cli`) into the Windows GUI; compare stats ±1%
 - [ ] User: verify `caster_es` rare template lines import in the GUI (no parse warnings)
 - [ ] User: send real endgame build codes (with items and Full DPS flags) to re-run `--bench` (plan step 10)
-- [ ] Decide: Lua file naming (`snake_case` in code vs kebab-case rule)
-- [ ] Phase 3 input: respawn policy in the CLI (currently poisoned workers fail the rest of a run)
+- [x] Decide: Lua file naming. Decided: `snake_case` accepted for Lua (see [code standards](./code-standards.md) section 5.4)
+- [ ] Phase 3 input: respawn policy in the CLI. Superseded by the worker pool (system architecture section 10)
 
-## Phase 1 Inputs (from Spike, consumed)
-- Lifted sandbox, host functions, prelude, bridge into `pob_worker/`.
-- Eval API = calcFn with full-path `addNodes`, detached attribute nodes (no pre-switch of the live spec).
-- Re-benchmark with real items and Full DPS flags: done on a slice build with 10 rare items (spike report, "Phase 1 slice notes"). Real user endgame codes still wanted.
+## Phases 4-8 Detail (Complete Locally, Pending User Checks)
+
+| Phase | Delivered |
+|---|---|
+| 4 Build engine | Combo enumeration (`enumerate_combos`), support fallback on PoB `SupportNotApplied`, rare item kits (weapon, armour, jewellery), scoring profiles (`bossing`, `mapping`, `balanced`, `hardcore`), budget tiers, attribute solver, config presets, unique selector |
+| 5 Optimizer | Successive halving (keep 60%, min 6), attribute deficit moves, tier derivation (league start, mid, mirror), S/A/B/C ranking, parallel combo runner, job status (`complete`, `degraded`, `failed`) |
+| 6 Calibration | Tier and profile numbers tuned; config presets per profile x tier; calibration regression golden tests |
+| 7 MCP, Claude bridge, league, orchestrator | Loopback MCP server (3 tools, caps, bearer gate), Claude CLI bridge with fail-closed init gate and env allow-list, heuristic fallback, league data diff and patch notes, analysis cache and checkpoints, single job slot |
+| 8 UI | Analysis setup and progress, ranking board, build detail with copy PoB code, cached results, patch notes editor, LLM status chip, settings and PoB install state, en/vi i18n |
+
+Phase 7 review fixes (security-relevant): MCP server early-stop ordering (C1), `.cmd` shim path (H1), no caching of fallback results (H2), delimiter escape (H3), pipe deadlock (M1/M2), session dir under app data (M4).
+
+Open items:
+- [ ] User: Windows run of the worker and the Claude bridge (process tree, Job Object, `.cmd` shim, env allow-list)
+- [ ] User: GUI check of the ranking board and build detail with real analysis output
+- [ ] User: Claude CLI check: version >= 2.1.259, flags present, subscription login (live test)
+- [ ] Re-bench with real endgame codes; confirm tier numbers (phase 6)
+
+## Phase 9 Detail (In Progress)
+
+| Item | State |
+|---|---|
+| Project README | Done (`README.md`) |
+| Docs refresh (this set) | In progress |
+| Windows CI (`ci.yml`, windows job) | Done (compile, clippy, release exe as worker, full tests) |
+| Portable release (`release-windows.yml`) | Done (tag `v*`, portable zip, Defender scan, draft release) |
+| Smoke test on Windows | Pending |
+| `v0.1.0` tag and release | Pending |
+| Spike dir and `spike-windows.yml` removal | Deferred until Phase 0 final GO |
 
 ## Cross-Phase Open Questions
-- poe.ninja PoE2 unique-price endpoint shape (verify in Phase 2, gate for Phase 4).
-- DPS source: `FullDPS` when flagged, else `CombinedDPS` (in code). DoT and minion archetypes are phase 4.
-- Windows behaviour of the worker (UNC paths, env allow-list, scratch dir ACL): untested.
+- poe.ninja PoE2 unique-price endpoint shape: verify against the live endpoint (gate for pricing).
+- DPS source: `FullDPS` when flagged, else `CombinedDPS` (in code).
+- Windows behaviour of the worker (UNC paths, env allow-list, scratch dir ACL, Job Object): untested by the user.
+- Claude CLI flag drift across versions: `MIN_CLAUDE_VERSION` and `REQUIRED_FLAGS` must be rechecked on each CLI upgrade.
 
 ## Related
 - [Project changelog](./project-changelog.md)

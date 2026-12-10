@@ -6,7 +6,7 @@
 - Prev: [Phase 8](./phase-08-ui-ranking-board-and-build-detail.md)
 
 ## Overview
-- Priority: P2. Status: pending. Effort: 8h. Depends: phase 8.
+- Priority: P2. Status: in progress (2026-12-10): README, ci.yml windows job (release exe as worker + full tests), release-windows.yml, release_exe_worker_integration_tests.rs (passes locally) done; CI never run (no remote); smoke + v0.1.0 tag pending. Effort: 8h. Depends: phase 8.
 - Minimal docs, Windows CI that exercises the real release exe as worker, portable-zip-only release, 7-item smoke. <!-- audit A1 -->
 
 ## Key Insights
@@ -53,10 +53,10 @@ Kept (validation): compact `docs/project-roadmap.md` + `docs/project-changelog.m
 
 ## Todo List
 - [ ] README + system-architecture + code-standards + roadmap + changelog <!-- Updated: Validation Session 1 - keep roadmap+changelog --> <!-- audit A1 -->
-- [ ] CI least-privilege, cache re-verify <!-- audit A3 -->
-- [ ] Windows release-exe worker integration test <!-- audit A15 -->
-- [ ] Release: portable zip only, Defender scan <!-- audit A1, A15 -->
-- [ ] Remove spike workflow/dir
+- [x] CI least-privilege, cache re-verify <!-- audit A3 -->
+- [x] Windows release-exe worker integration test <!-- audit A15 -->
+- [x] Release: portable zip only, Defender scan <!-- audit A1, A15 -->
+- [ ] Remove spike workflow/dir (deferred: keep until Phase 0 GO confirmed; local PoB source lives under spike/)
 - [ ] 7-item smoke recorded <!-- audit A1, A8 -->
 
 ## Success Criteria

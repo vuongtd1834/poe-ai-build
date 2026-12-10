@@ -6,7 +6,8 @@
 - Prev: [Phase 1](./phase-01-vertical-slice-single-class.md) · Next: [Phase 3](./phase-03-worker-pool-rpc-hardening-and-data-dump.md)
 
 ## Overview
-- Priority: P1. Status: pending. Effort: 10h. Depends: phase 1.
+- Priority: P1. Status: complete locally (Windows GUI run pending, user). Effort: 10h. Depends: phase 1.
+- Open lows: L1 (version root dir writable), L6 (core:default capability), L9 (map boot failure → needs_install), L11 (busy message wording).
 - Wrap slice crate in Tauri 2 + React 19 app; copy reference modules; install the **pinned** PoB commit from one codeload zip, verified. New PoB = app update with new pin. <!-- audit A3 -->
 
 ## Key Insights
@@ -64,16 +65,16 @@ Modify: `/home/vuongtd/Projects/Personal/pob-ai/src-tauri/{Cargo.toml,src/lib.rs
 10. Tests (wiremock + temp dirs): manifest hash mismatch abort, sha1 mismatch abort, zip-slip entry rejected, size cap, Busy while leased, prune keeps leased, self-heal.
 
 ## Todo List
-- [ ] Scaffold boots; shared modules + tests
-- [ ] Settings (4 fields) <!-- audit A1 -->
-- [ ] AppError pob/llm/cancelled/busy <!-- audit A14 -->
-- [ ] Pinned refs consts + baselines per league <!-- audit A3 -->
-- [ ] Codeload installer: safe extract, caps, manifest SHA-256, sha1, read-only <!-- audit A3 -->
-- [ ] Version store: leases, Busy, prune, self-heal <!-- audit A7 -->
-- [ ] Log redaction <!-- audit A3 -->
-- [ ] CI least-privilege + anti-ban extras <!-- audit A3 -->
-- [ ] poe.ninja unique-price endpoint check (gate) <!-- audit A13 -->
-- [ ] Tests green
+- [x] Scaffold boots; shared modules + tests
+- [x] Settings (4 fields) <!-- audit A1 -->
+- [x] AppError pob/llm/cancelled/busy <!-- audit A14 -->
+- [x] Pinned refs consts + baselines per league <!-- audit A3 -->
+- [x] Codeload installer: safe extract, caps, manifest SHA-256, sha1, read-only <!-- audit A3 -->
+- [x] Version store: leases, Busy, prune, self-heal <!-- audit A7 -->
+- [x] Log redaction <!-- audit A3 -->
+- [x] CI least-privilege + anti-ban extras <!-- audit A3 -->
+- [x] poe.ninja unique-price endpoint check (gate) <!-- audit A13 --> — outcome: no PoE2 unique endpoint; uniques get `price_unknown` badge (see `reports/ninja-unique-price-endpoint-check.md`)
+- [x] Tests green (local; Windows CI run pending)
 
 ## Success Criteria
 - lint/typecheck/vitest/fmt/clippy/cargo test/anti-ban green in CI.

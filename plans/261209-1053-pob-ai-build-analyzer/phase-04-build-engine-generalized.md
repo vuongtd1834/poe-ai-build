@@ -7,7 +7,7 @@
 - Next: [Phase 5](./phase-05-optimizer-and-tiering.md)
 
 ## Overview
-- Priority: P1 (hardest). Status: pending. Effort: 50h (re-estimated). <!-- audit A1 -->
+- Priority: P1 (hardest). Status: in progress (core done; remaining items below). Effort: 50h (re-estimated). <!-- audit A1 -->
 - Generalize slice modules to all classes/archetypes. Deterministic: `ComboSpec` + tier → op list. Endgame is the built/optimized tier; other tiers derived (phase 5). <!-- audit A13 -->
 
 ## Key Insights
@@ -83,17 +83,19 @@ Removed vs original plan: `mod_tier_filter.rs`, mods in dump. <!-- audit A13 -->
 10. Golden (env-gated): 2 classes × 3 combos endgame → valid, imports in GUI.
 
 ## Todo List
-- [ ] Tier table + comboId
-- [ ] Enumerate + pre-score + heuristic shortlist
-- [ ] Node valuation
-- [ ] Tree pathing + attribute solver generalized <!-- audit A5 -->
-- [ ] Gem planner (compat, one-copy, spirit, includeInFullDPS) <!-- audit A11, A9 -->
-- [ ] Config presets versioned <!-- audit A9 -->
-- [ ] Static rare templates all archetypes, GUI-verified <!-- audit A13 -->
-- [ ] Unique prices + selector, unknown = badge <!-- audit A13 -->
-- [ ] Skeleton builder + scoring (A6) tests <!-- audit A6 -->
-- [ ] Golden skeleton tests 2 classes
-- [ ] Phase 1 follow-ups: L6 shortlist dedupe on gem/name id (adjacent-only today); L7 connectivity for imported leap/extended nodes; L8 timeless-jewel attribute nodes routed via snapshot; move_generator unit tests (tree add/swap with synthetic `TreeDump`)
+- [x] Tier table + comboId (`budget_tiers.rs`, TIERS_VERSION 1)
+- [x] Enumerate + pre-score + heuristic shortlist (all classes, 4 defence archetypes; gems without attribute req excluded)
+- [x] Node valuation (attacks, weapons, evasion/armour)
+- [ ] Tree pathing + attribute solver generalized <!-- audit A5 --> — open: frontier attribute nodes when short; weapon-set passive points
+- [ ] Gem planner (compat, one-copy, spirit, includeInFullDPS) <!-- audit A11, A9 --> — open: one-copy across groups; spirit budget (v1 main group only)
+- [x] Config presets versioned (`config_presets.rs`, CONFIG_PRESET_VERSION 1) <!-- audit A9 -->
+- [ ] Static rare templates all archetypes, GUI-verified <!-- audit A13 --> — v2: 8 kits × 6 armour + jewellery; 192 combos parse in real PoB (test). Open: user GUI spot-check (10 codes)
+- [x] Unique prices + selector, unknown = badge <!-- audit A13 --> — outcome: no ninja endpoint; price lookup is a closure; `cheap-uniques.json` league-start rule
+- [x] Skeleton builder + scoring (A6) tests <!-- audit A6 --> (WEIGHTS_VERSION 2; SupportNotApplied invalidates)
+- [x] Golden skeleton tests (4 classes: Sorceress, Ranger, Warrior, Monk; each tier valid, DPS mid < endgame < mirror)
+- [ ] Phase 1 follow-ups: L7 connectivity for imported leap/extended nodes; L8 timeless-jewel attribute nodes routed via snapshot; move_generator unit tests (tree add/swap with synthetic `TreeDump`). L6 (dedupe on id) done in `enumerate_combos`. L7/L8 concern imported builds → moved to phase 7 (analyze imported build).
+- [x] Dump format 2 (class base attrs, gem weapon_types, uniques + supported flag)
+- [ ] Phase 4 tester + code-review passes (after items above)
 
 ## Success Criteria
 - Every enumerated top-60 combo for 2 classes yields a valid endgame skeleton (no attr/spirit/weapon/SupportNotApplied warnings) after attribute solver.

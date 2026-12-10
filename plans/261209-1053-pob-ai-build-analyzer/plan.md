@@ -20,21 +20,21 @@ Inputs: [Brainstorm](./reports/brainstorm-261209-pob-ai-build-analyzer.md) · [R
 - App-owned orchestrator (JobEnv, JobSlot, checkpoints); Claude Code `claude -p` only shortlists/explains via thin fail-closed MCP; heuristic fallback. React UI: setup → progress → board → detail.
 
 ## Status (2026-12-09)
-Phase 0 provisional GO (user checks open). Phase 1 complete, pending user GUI checks. Phases 2–9 not started; phase 2 needs user inputs (GitHub repo, poe.ninja check).
+Phase 0 provisional GO (user checks open). Phase 1 complete (GUI checks pending). Phases 2–3 complete locally (Windows run pending). Phase 4 in progress (core done). Phases 5–9 not started.
 
 ## Phases (sequential, solo dev)
 | # | Phase | Effort | Status | Depends on |
 |---|---|---|---|---|
 | 0 | [Spike 0a GO/NO-GO](./phase-00-spike-go-no-go.md) | 8h | in-progress (provisional GO) | - |
 | 1 | [Vertical slice: 1 class end-to-end](./phase-01-vertical-slice-single-class.md) | 20h | complete (pending user GUI checks) | 0 (GO) |
-| 2 | [Tauri scaffold + pinned PoB source](./phase-02-scaffold-and-pinned-pob-source.md) | 10h | pending (user: GitHub repo, poe.ninja check) | 1 |
-| 3 | [Worker pool, RPC hardening, data dump](./phase-03-worker-pool-rpc-hardening-and-data-dump.md) | 20h | pending | 2 |
-| 4 | [Build engine generalized](./phase-04-build-engine-generalized.md) | 50h | pending | 3 |
-| 5 | [Optimizer (endgame) + tiering](./phase-05-optimizer-and-tiering.md) | 12h | pending | 4 |
-| 6 | [Calibration + tuning](./phase-06-calibration-and-tuning.md) | 18h | pending | 5 |
-| 7 | [MCP + Claude bridge + league diff + orchestrator](./phase-07-mcp-claude-bridge-league-diff-orchestrator.md) | 30h | pending | 6 |
-| 8 | [UI](./phase-08-ui-ranking-board-and-build-detail.md) | 14h | pending | 7 |
-| 9 | [Docs + Windows CI + portable release + smoke](./phase-09-docs-windows-ci-release-smoke.md) | 8h | pending | 8 |
+| 2 | [Tauri scaffold + pinned PoB source](./phase-02-scaffold-and-pinned-pob-source.md) | 10h | complete locally (Windows run pending) | 1 |
+| 3 | [Worker pool, RPC hardening, data dump](./phase-03-worker-pool-rpc-hardening-and-data-dump.md) | 20h | complete locally (Windows run pending) | 2 |
+| 4 | [Build engine generalized](./phase-04-build-engine-generalized.md) | 50h | complete locally (review fixes applied; GUI checks pending) | 3 |
+| 5 | [Optimizer (endgame) + tiering](./phase-05-optimizer-and-tiering.md) | 12h | complete locally (review fixes applied) | 4 |
+| 6 | [Calibration + tuning](./phase-06-calibration-and-tuning.md) | 18h | complete (calibration-261210-results.md; max_evals 2000) | 5 |
+| 7 | [MCP + Claude bridge + league diff + orchestrator](./phase-07-mcp-claude-bridge-league-diff-orchestrator.md) | 30h | complete locally (review 6.5→fixes verified; live re-check pending) | 6 |
+| 8 | [UI](./phase-08-ui-ranking-board-and-build-detail.md) | 14h | complete locally (review 8/10, M1–M3 fixed; gaps listed in phase file) | 7 |
+| 9 | [Docs + Windows CI + portable release + smoke](./phase-09-docs-windows-ci-release-smoke.md) | 8h | in progress (README, CI, release wf, exe worker test done; smoke + tag pending) | 8 |
 
 ## Phase 1 results
 - 46 tests pass (`cargo test --release`), clippy clean. Bench p95: fast 11.8 ms, snapshot 168.5 ms; RSS 494 MB. All 3 targets met.
@@ -68,5 +68,12 @@ User-owned (blocking):
 5. Phase 1: private GitHub remote + push (local `git init` done 2026-12-09, branch `main`, 5 commits).
 
 Open:
-6. poe.ninja PoE2 unique-price endpoint shape (live check in phase 2; gate for phase 4).
+6. ~~poe.ninja PoE2 unique-price endpoint~~ answered (phase 2 gate): no endpoint; unique price lookup is a closure, unknown = badge, league start uses `cheap-uniques.json`.
 7. Review L2 (fast-path validation failure labelled "snapshot") open → phase 3. L10 (alloc-op helper) fixed: `TreeGraph::alloc_op`. Drift test now 504 evals (criterion 500). 4 extra escape checks live inside `dangerous_globals_and_modules_are_gone` (9 tests, 11 checks).
+
+## Open follow-ups (2026-12-10)
+- P4: unique selector (review M5) not wired; worker stdout line length unbounded (review M7).
+- P5: candidate poisoning replaced by single retry; greedy tie-break by candidate index; no worker-death fault injection test.
+- P5/P6: league-start ascendancy points not modelled; LS res-cap metric not computable.
+- P7: cache key completeness (M6), L1–L13; live re-check (C1 fix, `--setting-sources ""` vs `~/CLAUDE.md`).
+- P8: gaps listed in phase-08 file.

@@ -6,6 +6,7 @@
 - Next: [Phase 8](./phase-08-ui-ranking-board-and-build-detail.md)
 
 ## Overview
+- Review fixes (2026-12-10): C1 MCP server early stop, H1 .cmd confirm path, H2 no cache/checkpoint of LLM fallbacks, H3 `<>` escaping + tag chars, M1/M2 pipe threads (claude_child_pipes.rs), M3 env list, M4 session dir under <data>/llm-sessions + ENABLE_TOOL_SEARCH=false, M5 js/data links, M7 isolation-failed submissions discarded; tester bugs (patch-notes file hash, shell-word false positives, bare domains) fixed. Verified by phase 8 reviewer. Open: M6 cache key completeness, L1–L13 (see reports/code-reviewer-261210-phase-07-bridge.md), live re-check of C1 + `--setting-sources ""` vs ~/CLAUDE.md.
 - Priority: P1. Status: pending. Effort: 30h (re-estimated). Depends: phase 6. <!-- audit A1 -->
 - App owns the job. LLM = 2 short sessions (shortlist ≤ 9 turns, explain ≤ 6). Context goes in the stdin prompt; MCP is thin. Any isolation doubt → fail closed → heuristic fallback. <!-- audit A4 -->
 
