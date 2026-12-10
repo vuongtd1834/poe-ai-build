@@ -36,7 +36,8 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - name: Release exe (no installer bundle)
-        run: pnpm tauri build --no-bundle
+        shell: bash
+        run: scripts/run-with-error-annotation.sh pnpm tauri build --no-bundle
       - name: Portable zip
         shell: pwsh
         run: |

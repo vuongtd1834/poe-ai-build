@@ -78,11 +78,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Fetch pinned PoB-PoE2 source (manifest-verified)
         shell: bash
-        run: scripts/fetch-pob-source-for-ci.sh "$RUNNER_TEMP/pob" >> "$GITHUB_ENV"
+        run: |
+          scripts/run-with-error-annotation.sh scripts/fetch-pob-source-for-ci.sh "$RUNNER_TEMP/pob" | tee pob-env.txt
+          grep -E '^POB_(ZIP|SRC_DIR)=' pob-env.txt >> "$GITHUB_ENV"
       # Phase 9 (audit A15): the real GUI-subsystem release exe must work as the PoB worker
       # over piped stdio, not only the test binary.
       - name: Release exe (no installer bundle)
-        run: pnpm tauri build --no-bundle
+        shell: bash
+        run: scripts/run-with-error-annotation.sh pnpm tauri build --no-bundle
       # After the release exe, so the frontend output exists for tauri::generate_context.
       - run: cargo clippy --all-targets --locked -- -D warnings
         working-directory: src-tauri
