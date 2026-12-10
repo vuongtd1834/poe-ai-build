@@ -1,0 +1,3 @@
+# Pick dependency versions that support our rust-version (no forced toolchain upgrades).
+[resolver]
+incompatible-rust-versions = "fallback"

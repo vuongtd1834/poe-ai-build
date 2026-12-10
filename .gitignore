@@ -10,3 +10,7 @@ spike/pob-headless-spike/reports/
 # secrets
 .env
 .env.*
+
+# frontend
+src-tauri/gen/
+*.log
