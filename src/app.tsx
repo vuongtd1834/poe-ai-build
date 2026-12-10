@@ -22,14 +22,16 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [llmReady, setLlmReady] = useState(false);
   const [cached, setCached] = useState<AnalysisResult[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
+  // Selection is tied to the result it was made on, so a new result clears it without an
+  // effect (an effect could run after a fast click and wipe the fresh selection).
+  const [selection, setSelection] = useState<{ result: AnalysisResult; id: string } | null>(null);
   const { state, start, cancel, show } = useAnalysisJob();
   const result = state.result;
+  const selected = result && selection?.result === result ? selection.id : null;
 
   useEffect(() => {
     bridge.analysisListCached().then(setCached, () => {});
   }, [bridge, result]);
-  useEffect(() => setSelected(null), [result]);
 
   const outcome = result?.job.combos.find((c) => c.combo.combo_id === selected);
   return (
@@ -62,7 +64,7 @@ export function App() {
         <RankingBoard
           result={result}
           selected={selected}
-          onSelect={(c) => setSelected(c.combo.combo_id)}
+          onSelect={(c) => setSelection({ result, id: c.combo.combo_id })}
         />
       )}
       {result && outcome && (
