@@ -1,0 +1,97 @@
+# CI (phase 2): frontend lint/typecheck/test/build, anti-ban guard, Rust fmt/clippy/test.
+# Least privilege (audit A3): read-only token, no persisted credentials, pinned actions.
+# PoB-dependent tests run against the pinned PoB source, verified against the manifest SHA-256
+# compiled into the app (scripts/fetch-pob-source-for-ci.sh; not skipped).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.91.0
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          rustup override set "$RUST_TOOLCHAIN"
+      - name: Install Tauri Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf
+      - name: Fetch pinned PoB-PoE2 source (manifest-verified)
+        run: scripts/fetch-pob-source-for-ci.sh "$RUNNER_TEMP/pob" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Anti-ban static checks
+        run: scripts/check-anti-ban-rules.sh
+      - run: pnpm test
+      - run: pnpm build
+      - run: cargo fmt --check
+        working-directory: src-tauri
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: src-tauri
+      - run: cargo test --release --locked
+        working-directory: src-tauri
+
+  # Windows: compile + clippy (Job Object, memory cap, pool sizing), release exe as worker,
+  # and the full test suite against the pinned PoB source.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy
+          rustup override set "$RUST_TOOLCHAIN"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch pinned PoB-PoE2 source (manifest-verified)
+        shell: bash
+        run: scripts/fetch-pob-source-for-ci.sh "$RUNNER_TEMP/pob" >> "$GITHUB_ENV"
+      # Phase 9 (audit A15): the real GUI-subsystem release exe must work as the PoB worker
+      # over piped stdio, not only the test binary.
+      - name: Release exe (no installer bundle)
+        run: pnpm tauri build --no-bundle
+      # After the release exe, so the frontend output exists for tauri::generate_context.
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: src-tauri
+      - name: Release exe as PoB worker
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          export POBAI_EXE="$PWD/target/release/pob-ai.exe"
+          cargo test --release --locked --test release_exe_worker_integration_tests -- --nocapture
+      - name: Windows test suite
+        run: cargo test --release --locked
+        working-directory: src-tauri

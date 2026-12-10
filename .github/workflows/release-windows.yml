@@ -1,0 +1,63 @@
+# Release (phase 9): tag v* -> Windows release exe -> Defender scan -> draft GitHub release with a
+# portable zip only (no NSIS/MSI, audit A1). No test caches are restored (audit A3); the write
+# token is granted to this one job only. PoB is not bundled: the app downloads the pinned commit.
+name: release-windows
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.91.0
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup override set "$RUST_TOOLCHAIN"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: Release exe (no installer bundle)
+        run: pnpm tauri build --no-bundle
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME  # from env, not expression interpolation
+          New-Item -ItemType Directory -Force out/pob-ai | Out-Null
+          Copy-Item src-tauri/target/release/pob-ai.exe out/pob-ai/
+          Copy-Item README.md, NOTICE out/pob-ai/
+          Compress-Archive -Path out/pob-ai/* -DestinationPath "out/pob-ai-$ver-windows-x64-portable.zip"
+      - name: Defender scan
+        shell: pwsh
+        run: |
+          $mp = Get-ChildItem "C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $mp) { $mp = Get-Item "C:\Program Files\Windows Defender\MpCmdRun.exe" }
+          & $mp.FullName -Scan -ScanType 3 -File "$PWD\out\pob-ai\pob-ai.exe" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "Defender scan failed or found a threat ($LASTEXITCODE)" }
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/pob-ai-*-portable.zip \
+            --repo "$GITHUB_REPOSITORY" --draft --title "pob-ai $GITHUB_REF_NAME" \
+            --notes "Portable build. Run the smoke checklist in README.md before publishing."
