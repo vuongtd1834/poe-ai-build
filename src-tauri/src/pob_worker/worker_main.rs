@@ -1,6 +1,6 @@
 //! Worker child: boot PoB inside the sandbox, then serve JSON-lines RPC on stdio.
 //!
-//! Args (fixed, set by `worker_process`): `--pob-worker --pob-root <DIR>`.
+//! Args (fixed, set by `worker_process`): `--pob-worker --pob-root <DIR> --user-dir <DIR> --gen <N>`.
 //! Hermetic: `CI` unset (ModCache loaded, same as GUI), devMode forced off,
 //! private scratch user dir deleted on exit, GC pause 150 (spike: ~490 MB peak).
 
@@ -9,26 +9,36 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use mlua::chunk::ChunkMode;
-use mlua::serde::{DeserializeOptions, SerializeOptions};
 use mlua::{Function, Lua, LuaSerdeExt, Table, Value};
-use serde_json::Value as Json;
 
 use super::lua_sandbox::{create_sandboxed_lua, lua_path, HermeticConfig};
-use super::rpc_protocol::{ReadyInfo, RpcRequest, RpcResponse};
+use super::rpc_protocol::{ReadyInfo, RpcResponse};
+pub use super::worker_rpc_line_handler::handle_line;
 use super::worker_scratch_dir::create_worker_scratch_dir;
 
 /// Worker Lua modules, loaded in order after the bridge. Each extends the global `pobai` table.
 const WORKER_MODULES: [(&str, &str); 8] = [
     ("stats_summary.lua", include_str!("lua/stats_summary.lua")),
     ("build_snapshot.lua", include_str!("lua/build_snapshot.lua")),
-    ("attribute_switch.lua", include_str!("lua/attribute_switch.lua")),
-    ("build_mutations.lua", include_str!("lua/build_mutations.lua")),
-    ("item_and_gem_mutations.lua", include_str!("lua/item_and_gem_mutations.lua")),
+    (
+        "attribute_switch.lua",
+        include_str!("lua/attribute_switch.lua"),
+    ),
+    (
+        "build_mutations.lua",
+        include_str!("lua/build_mutations.lua"),
+    ),
+    (
+        "item_and_gem_mutations.lua",
+        include_str!("lua/item_and_gem_mutations.lua"),
+    ),
     ("eval_ops.lua", include_str!("lua/eval_ops.lua")),
     ("data_dump.lua", include_str!("lua/data_dump.lua")),
     ("rpc_dispatch.lua", include_str!("lua/rpc_dispatch.lua")),
 ];
 const BRIDGE: &str = include_str!("lua/headless_bridge.lua");
+/// PoB's SimpleGraphic stubs, vendored (older pins lack `_SimpleGraphic.def.lua`).
+const SIMPLE_GRAPHIC_STUBS: &str = include_str!("lua/simple_graphic_stubs.lua");
 /// Launch.lua sets 400 (GUI default); 150 keeps peak RSS under the 700 MB budget.
 const GC_PAUSE: u32 = 150;
 
@@ -42,12 +52,16 @@ impl Drop for ScratchDir {
 
 pub fn run() -> i32 {
     let mut args = std::env::args().skip(2);
-    let (mut pob_root, mut user_dir) = (None, None);
+    let (mut pob_root, mut user_dir, mut gen, mut parent_pid) = (None, None, 0u64, None);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--pob-root" => pob_root = args.next().map(PathBuf::from),
             // Parent-owned scratch dir (parent deletes it even if this process is killed).
             "--user-dir" => user_dir = args.next().map(PathBuf::from),
+            // Spawn generation, echoed in the ready banner (pool slot check, audit A12).
+            "--gen" => gen = args.next().and_then(|g| g.parse().ok()).unwrap_or(0),
+            // Parent's pid for the death watchdog (process_tree_guard).
+            "--parent-pid" => parent_pid = args.next().and_then(|p| p.parse().ok()),
             other => {
                 eprintln!("pob-worker: unknown argument {other}");
                 return 2;
@@ -58,7 +72,8 @@ pub fn run() -> i32 {
         eprintln!("pob-worker: --pob-root is required");
         return 2;
     };
-    match serve(&pob_root, user_dir) {
+    super::process_tree_guard::spawn_parent_watchdog(parent_pid, user_dir.clone());
+    match serve(&pob_root, user_dir, gen) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("pob-worker: {e}");
@@ -68,16 +83,29 @@ pub fn run() -> i32 {
 }
 
 /// Create the sandbox, run the bridge (Launch.lua + Main init) and the worker modules.
-pub fn boot_pob(pob_root: &Path, user_dir: &Path) -> Result<(Lua, ReadyInfo), Box<dyn std::error::Error>> {
+pub fn boot_pob(
+    pob_root: &Path,
+    user_dir: &Path,
+) -> Result<(Lua, ReadyInfo), Box<dyn std::error::Error>> {
     let started = Instant::now();
     let pob_root = pob_root.canonicalize()?;
     std::env::set_current_dir(pob_root.join("src"))?;
-    let lua = create_sandboxed_lua(&HermeticConfig { pob_root: &pob_root, user_dir, ci: None })?;
+    let lua = create_sandboxed_lua(&HermeticConfig {
+        pob_root: &pob_root,
+        user_dir,
+        ci: None,
+    })?;
 
     let cfg = lua.create_table()?;
     cfg.set("script_path", lua_path(&pob_root.join("src")))?;
     cfg.set("runtime_path", lua_path(&pob_root.join("runtime")))?;
     cfg.set("user_path", lua_path(user_dir))?;
+    run_chunk(
+        &lua,
+        SIMPLE_GRAPHIC_STUBS,
+        "simple_graphic_stubs.lua",
+        Value::Nil,
+    )?;
     run_chunk(&lua, BRIDGE, "headless_bridge.lua", Value::Table(cfg))?;
 
     let ns = lua.create_table()?;
@@ -86,7 +114,8 @@ pub fn boot_pob(pob_root: &Path, user_dir: &Path) -> Result<(Lua, ReadyInfo), Bo
     for (name, src) in WORKER_MODULES {
         run_chunk(&lua, src, name, Value::Nil)?;
     }
-    lua.load(format!("collectgarbage('setpause', {GC_PAUSE})")).exec()?;
+    lua.load(format!("collectgarbage('setpause', {GC_PAUSE})"))
+        .exec()?;
 
     let info: Table = lua.load("return pobai.rpc.version_info()").eval()?;
     let ready = ReadyInfo {
@@ -94,15 +123,23 @@ pub fn boot_pob(pob_root: &Path, user_dir: &Path) -> Result<(Lua, ReadyInfo), Bo
         pob_version: info.get("pob_version")?,
         tree_version: info.get("tree_version")?,
         startup_ms: started.elapsed().as_secs_f64() * 1000.0,
+        gen: 0,
     };
     Ok((lua, ready))
 }
 
 fn run_chunk(lua: &Lua, src: &str, name: &str, arg: Value) -> mlua::Result<()> {
-    lua.load(src).set_name(format!("@{name}")).set_mode(ChunkMode::Text).call::<()>(arg)
+    lua.load(src)
+        .set_name(format!("@{name}"))
+        .set_mode(ChunkMode::Text)
+        .call::<()>(arg)
 }
 
-fn serve(pob_root: &Path, user_dir: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+fn serve(
+    pob_root: &Path,
+    user_dir: Option<PathBuf>,
+    gen: u64,
+) -> Result<(), Box<dyn std::error::Error>> {
     // Standalone runs own (and delete) their scratch dir; spawned workers use the parent's.
     let owned = match user_dir {
         Some(_) => None,
@@ -115,7 +152,7 @@ fn serve(pob_root: &Path, user_dir: Option<PathBuf>) -> Result<(), Box<dyn std::
     };
     let mut out = std::io::stdout().lock();
     let (lua, ready) = match boot_pob(pob_root, &user_dir) {
-        Ok(v) => v,
+        Ok((lua, ready)) => (lua, ReadyInfo { gen, ..ready }),
         Err(e) => {
             let resp = RpcResponse::err(0, "startup_failed", e.to_string());
             writeln!(out, "{}", serde_json::to_string(&resp)?)?;
@@ -123,7 +160,11 @@ fn serve(pob_root: &Path, user_dir: Option<PathBuf>) -> Result<(), Box<dyn std::
             return Err(e);
         }
     };
-    writeln!(out, "{}", serde_json::to_string(&RpcResponse::ok(0, serde_json::to_value(&ready)?))?)?;
+    writeln!(
+        out,
+        "{}",
+        serde_json::to_string(&RpcResponse::ok(0, serde_json::to_value(&ready)?))?
+    )?;
     out.flush()?;
 
     let dispatch: Function = lua.load("return pobai.rpc.dispatch").eval()?;
@@ -140,47 +181,4 @@ fn serve(pob_root: &Path, user_dir: Option<PathBuf>) -> Result<(), Box<dyn std::
         }
     }
     Ok(())
-}
-
-/// Parse one request, call `pobai.rpc.dispatch(method, params)`, map Lua errors to RPC errors.
-pub fn handle_line(lua: &Lua, dispatch: &Function, line: &str) -> (RpcResponse, bool) {
-    let req: RpcRequest = match serde_json::from_str(line) {
-        Ok(r) => r,
-        Err(e) => {
-            let id = serde_json::from_str::<Json>(line).ok().and_then(|v| v["id"].as_u64()).unwrap_or(0);
-            return (RpcResponse::err(id, "parse", e.to_string()), false);
-        }
-    };
-    if req.method == "shutdown" {
-        return (RpcResponse::ok(req.id, Json::Bool(true)), true);
-    }
-    if req.method == "memory" {
-        // Host-side: Lua cannot see process memory. Includes Lua heap size for leak checks.
-        let mem = super::process_memory_usage::current_memory_usage();
-        let lua_mb = lua.used_memory() as f64 / (1024.0 * 1024.0);
-        return (RpcResponse::ok(req.id, serde_json::json!({ "rss_mb": mem.rss_mb, "peak_rss_mb": mem.peak_rss_mb, "lua_mb": lua_mb })), false);
-    }
-    let to_lua = SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false);
-    let params = match lua.to_value_with(&req.params, to_lua) {
-        Ok(p) => p,
-        Err(e) => return (RpcResponse::err(req.id, "parse", e.to_string()), false),
-    };
-    let from_lua = DeserializeOptions::new().deny_unsupported_types(false).deny_recursive_tables(false);
-    let result = dispatch
-        .call::<Value>((req.method.as_str(), params))
-        .and_then(|v| lua.from_value_with::<Json>(v, from_lua));
-    match result {
-        Ok(v) => (RpcResponse::ok(req.id, v), false),
-        Err(e) => {
-            let msg = e.to_string();
-            // Lua raises "unknown_method: x" / "invalid_op: ..." for caller errors: return just that line.
-            for code in ["unknown_method", "invalid_op", "worker_dirty"] {
-                if let Some(pos) = msg.find(&format!("{code}: ")) {
-                    let rest = &msg[pos + code.len() + 2..];
-                    return (RpcResponse::err(req.id, code, rest.lines().next().unwrap_or(rest)), false);
-                }
-            }
-            (RpcResponse::err(req.id, "lua", msg), false)
-        }
-    }
 }

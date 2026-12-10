@@ -27,13 +27,28 @@ pub struct PathPolicy {
 impl PathPolicy {
     /// True when `path` (absolute or relative to cwd) resolves inside an allowed root.
     pub fn allows(&self, path: &str, write: bool) -> bool {
+        // C `fopen` stops at NUL: "USER/..\0x" would open "USER/.." (review L1).
+        if path.contains('\0') {
+            return false;
+        }
         let Some(resolved) = resolve_path(Path::new(path)) else {
             return false;
         };
-        let roots = if write { &self.write_roots } else { &self.read_roots };
+        let roots = if write {
+            &self.write_roots
+        } else {
+            &self.read_roots
+        };
         // Write roots are always readable too.
-        let extra = if write { &[][..] } else { &self.write_roots[..] };
-        roots.iter().chain(extra.iter()).any(|root| resolved.starts_with(root))
+        let extra = if write {
+            &[][..]
+        } else {
+            &self.write_roots[..]
+        };
+        roots
+            .iter()
+            .chain(extra.iter())
+            .any(|root| resolved.starts_with(root))
     }
 }
 
@@ -44,7 +59,10 @@ fn resolve_path(path: &Path) -> Option<PathBuf> {
         return Some(p);
     }
     let file_name = path.file_name()?;
-    if matches!(Path::new(file_name).components().next(), Some(Component::ParentDir)) {
+    if matches!(
+        Path::new(file_name).components().next(),
+        Some(Component::ParentDir)
+    ) {
         return None;
     }
     let parent = match path.parent() {
@@ -58,9 +76,13 @@ fn resolve_path(path: &Path) -> Option<PathBuf> {
 pub fn inflate_bytes(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let res = if data.starts_with(&[0x1f, 0x8b]) {
-        GzDecoder::new(data).take(MAX_INFLATE_BYTES + 1).read_to_end(&mut out)
+        GzDecoder::new(data)
+            .take(MAX_INFLATE_BYTES + 1)
+            .read_to_end(&mut out)
     } else {
-        ZlibDecoder::new(data).take(MAX_INFLATE_BYTES + 1).read_to_end(&mut out)
+        ZlibDecoder::new(data)
+            .take(MAX_INFLATE_BYTES + 1)
+            .read_to_end(&mut out)
     };
     res.map_err(|e| format!("inflate failed: {e}"))?;
     if out.len() as u64 > MAX_INFLATE_BYTES {
@@ -185,9 +207,14 @@ mod tests {
         let tmp = std::env::temp_dir().canonicalize().unwrap();
         let root = tmp.join(format!("pob-policy-test-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let policy = PathPolicy { read_roots: vec![], write_roots: vec![root.clone()] };
+        let policy = PathPolicy {
+            read_roots: vec![],
+            write_roots: vec![root.clone()],
+        };
         assert!(policy.allows(root.join("new.xml").to_str().unwrap(), true));
         assert!(!policy.allows(root.join("../evil.txt").to_str().unwrap(), true));
+        let nul = format!("{}/..\0x", root.display());
+        assert!(!policy.allows(&nul, true) && !policy.allows(&nul, false));
         assert!(!policy.allows("/etc/passwd", false));
         let _ = std::fs::remove_dir_all(&root);
     }

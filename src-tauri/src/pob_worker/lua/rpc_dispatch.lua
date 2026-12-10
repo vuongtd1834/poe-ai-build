@@ -85,6 +85,7 @@ handlers.calc = function() return pobai.stats.main_summary() end
 handlers.commit_ops = function(p) return pobai.eval.commit(p.ops or {}) end
 handlers.eval_ops = function(p) return pobai.eval.eval_batch(p.candidates or {}, p.force_snapshot) end
 handlers.dump_data = function() return pobai.dump.all() end
+handlers.fingerprint = function() return pobai.eval.fingerprint() end
 
 function M.dispatch(method, params)
 	local h = handlers[method]

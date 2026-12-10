@@ -64,9 +64,14 @@ pub enum BuildOp {
         attrs: Vec<AttrChoice>,
     },
     /// Deallocate exactly `nodes`; the rest must stay connected.
-    Dealloc { nodes: Vec<u32> },
+    Dealloc {
+        nodes: Vec<u32>,
+    },
     /// Change the attribute of an allocated attribute node.
-    SetAttr { node: u32, attr: Attr },
+    SetAttr {
+        node: u32,
+        attr: Attr,
+    },
     /// Replace (index <= count) or append (index = count + 1) a socket group; 1-based.
     SetSkillGroup {
         index: usize,
@@ -77,23 +82,40 @@ pub enum BuildOp {
         include_in_full_dps: bool,
     },
     /// Equip an item parsed from PoB item text (rare template or unique) in `slot`.
-    SetItem { slot: String, raw: String },
+    SetItem {
+        slot: String,
+        raw: String,
+    },
     /// Set one PoB config input (e.g. `enemyIsBoss` = `Pinnacle`).
-    SetConfig { var: String, value: Json },
-    SetLevel { level: u32 },
+    SetConfig {
+        var: String,
+        value: Json,
+    },
+    SetLevel {
+        level: u32,
+    },
 }
 
 impl BuildOp {
     /// Ops the calcFn override can express without touching the build (fast path).
     pub fn is_fast(&self) -> bool {
-        matches!(self, BuildOp::Alloc { .. } | BuildOp::Dealloc { .. } | BuildOp::SetAttr { .. } | BuildOp::SetItem { .. })
+        matches!(
+            self,
+            BuildOp::Alloc { .. }
+                | BuildOp::Dealloc { .. }
+                | BuildOp::SetAttr { .. }
+                | BuildOp::SetItem { .. }
+        )
     }
 }
 
 /// Mirrors the worker's routing: fast when every op is fast and at most one item is swapped
 /// (calcFn takes a single `repSlotName`/`repItem`).
 pub fn is_fast_path(ops: &[BuildOp]) -> bool {
-    let items = ops.iter().filter(|o| matches!(o, BuildOp::SetItem { .. })).count();
+    let items = ops
+        .iter()
+        .filter(|o| matches!(o, BuildOp::SetItem { .. }))
+        .count();
     items <= 1 && ops.iter().all(BuildOp::is_fast)
 }
 
@@ -103,7 +125,13 @@ mod tests {
 
     #[test]
     fn ops_serialize_as_tagged_snake_case() {
-        let op = BuildOp::Alloc { nodes: vec![1, 2], attrs: vec![AttrChoice { node: 2, attr: Attr::Int }] };
+        let op = BuildOp::Alloc {
+            nodes: vec![1, 2],
+            attrs: vec![AttrChoice {
+                node: 2,
+                attr: Attr::Int,
+            }],
+        };
         assert_eq!(
             serde_json::to_string(&op).unwrap(),
             r#"{"op":"alloc","nodes":[1,2],"attrs":[{"node":2,"attr":"int"}]}"#
@@ -112,8 +140,14 @@ mod tests {
 
     #[test]
     fn routing_matches_worker_rules() {
-        let item = |s: &str| BuildOp::SetItem { slot: s.into(), raw: String::new() };
-        assert!(is_fast_path(&[BuildOp::Dealloc { nodes: vec![3] }, item("Helmet")]));
+        let item = |s: &str| BuildOp::SetItem {
+            slot: s.into(),
+            raw: String::new(),
+        };
+        assert!(is_fast_path(&[
+            BuildOp::Dealloc { nodes: vec![3] },
+            item("Helmet")
+        ]));
         assert!(!is_fast_path(&[item("Helmet"), item("Gloves")]));
         assert!(!is_fast_path(&[BuildOp::SetLevel { level: 90 }]));
     }

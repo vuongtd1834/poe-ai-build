@@ -59,18 +59,23 @@ end
 -- One candidate: { path = "fast"|"snapshot", stats = ... } or { path, error = "..." }.
 -- force_snapshot is for consistency tests (fast vs snapshot on the same ops).
 function M.eval_one(ops, force_snapshot)
-	local override, path = nil, "snapshot"
+	-- Route first so a validation error on a fast candidate is labelled "fast" (review L2).
+	local path = (not force_snapshot and pobai.mut.is_fast(ops)) and "fast" or "snapshot"
 	local ok, res = pcall(function()
-		if not force_snapshot then override = pobai.mut.fast_override(ops) end
-		if override then
-			path = "fast"
-			return eval_fast(override)
-		end
+		if path == "fast" then return eval_fast(pobai.mut.fast_override(ops)) end
 		return eval_snapshot(ops)
 	end)
 	if ok then return { path = path, stats = res } end
 	if tostring(res):find("worker_dirty:", 1, true) then error(res, 0) end
 	return { path = path, error = tostring(res) }
+end
+
+-- Health check (review H2): a forced full recalc of the committed build and a fast-path eval
+-- with an empty override. Both must equal the committed stats, else live tree state or the
+-- cached calcFn drifted.
+function M.fingerprint()
+	pobai.snap.recalc()
+	return { full = pobai.stats.main_summary(), fast = eval_fast({}) }
 end
 
 function M.eval_batch(candidates, force_snapshot)

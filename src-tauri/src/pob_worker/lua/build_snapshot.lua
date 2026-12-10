@@ -7,6 +7,8 @@ function M.take()
 	return {
 		spec = build.spec:CreateUndoState(), skills = build.skillsTab:CreateUndoState(),
 		items = build.itemsTab:CreateUndoState(), config = build.configTab:CreateUndoState(),
+		-- Config placeholders are not part of ConfigTab's undo state (review L11).
+		placeholder = copyTable(build.configTab.configSets[build.configTab.activeConfigSetId].placeholder or {}),
 		level = build.characterLevel, level_auto = build.characterLevelAutoMode,
 	}
 end
@@ -15,9 +17,11 @@ function M.restore(s)
 	build.spec:RestoreUndoState(s.spec)
 	build.skillsTab:RestoreUndoState(s.skills)
 	build.itemsTab:RestoreUndoState(s.items)
-	build.configTab:RestoreUndoState(s.config)
-	build.configTab:BuildModList()
+	local config_set = build.configTab.configSets[build.configTab.activeConfigSetId]
+	config_set.placeholder = copyTable(s.placeholder)
 	build.characterLevel, build.characterLevelAutoMode = s.level, s.level_auto
+	-- After level + placeholders: RestoreUndoState's own BuildModList ran too early for them (L9).
+	build.configTab:RestoreUndoState(s.config)
 	build.buildFlag = true
 end
 

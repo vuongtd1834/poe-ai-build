@@ -17,12 +17,17 @@ pub fn current_memory_usage() -> MemoryUsage {
             .and_then(|v| v.parse::<f64>().ok())
             .unwrap_or(0.0)
     };
-    MemoryUsage { rss_mb: kb("VmRSS:") / 1024.0, peak_rss_mb: kb("VmHWM:") / 1024.0 }
+    MemoryUsage {
+        rss_mb: kb("VmRSS:") / 1024.0,
+        peak_rss_mb: kb("VmHWM:") / 1024.0,
+    }
 }
 
 #[cfg(windows)]
 pub fn current_memory_usage() -> MemoryUsage {
-    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows_sys::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
     // SAFETY: plain FFI call with a correctly sized, zeroed out-struct for the current process.
     unsafe {
@@ -32,7 +37,10 @@ pub fn current_memory_usage() -> MemoryUsage {
             return MemoryUsage::default();
         }
         let mb = |b: usize| b as f64 / (1024.0 * 1024.0);
-        MemoryUsage { rss_mb: mb(c.WorkingSetSize), peak_rss_mb: mb(c.PeakWorkingSetSize) }
+        MemoryUsage {
+            rss_mb: mb(c.WorkingSetSize),
+            peak_rss_mb: mb(c.PeakWorkingSetSize),
+        }
     }
 }
 
@@ -51,6 +59,11 @@ mod tests {
         let m = current_memory_usage();
         // A running test binary always has resident pages; peak can never be below current RSS.
         assert!(m.rss_mb > 0.0, "rss_mb={}", m.rss_mb);
-        assert!(m.peak_rss_mb >= m.rss_mb, "peak {} < rss {}", m.peak_rss_mb, m.rss_mb);
+        assert!(
+            m.peak_rss_mb >= m.rss_mb,
+            "peak {} < rss {}",
+            m.peak_rss_mb,
+            m.rss_mb
+        );
     }
 }

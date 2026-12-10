@@ -9,7 +9,7 @@ function pobai.array(t) return setmetatable(t, pobai.array_mt) end
 local KEYS = {
 	"TotalDPS", "CombinedDPS", "FullDPS", "TotalDot", "TotalDotDPS", "AverageHit", "Speed", "CritChance",
 	"Life", "LifeUnreserved", "EnergyShield", "Mana", "ManaUnreserved", "Spirit", "SpiritUnreserved",
-	"Evasion", "Armour", "Ward", "MovementSpeedMod",
+	"Evasion", "Armour", "Ward", "MovementSpeedMod", "EffectiveMovementSpeedMod", "AreaOfEffectRadiusMetres",
 	"FireResist", "ColdResist", "LightningResist", "ChaosResist",
 	"TotalEHP", "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken",
 	"LightningMaximumHitTaken", "ChaosMaximumHitTaken",
@@ -45,6 +45,42 @@ function M.warnings(output)
 	return pobai.array(list)
 end
 
+-- Socketed supports PoB did not apply to any active skill of their group (audit A11):
+-- "SupportNotApplied: <gem>". Read from the last full calc (mainEnv); fast-path evals never
+-- change gems, snapshot evals recalc first, so this always matches the evaluated state.
+function M.unapplied_supports()
+	local env = build.calcsTab.mainEnv
+	local list = {}
+	if not (env and env.player) then return list end
+	local by_instance, by_group = {}, {}
+	for _, skill in ipairs(env.player.activeSkillList or {}) do
+		local own = skill.activeEffect and skill.activeEffect.srcInstance
+		for _, eff in ipairs(skill.effectList or {}) do
+			local ge = eff.grantedEffect
+			-- Supports that grant their own skill (Poison Spores) support it: not a real application.
+			if ge and ge.support and not (own and eff.srcInstance == own) then
+				if eff.srcInstance then by_instance[eff.srcInstance] = true end
+				if skill.socketGroup and not (own and own.gemData and own.gemData.grantedEffect and own.gemData.grantedEffect.support) then
+					by_group[skill.socketGroup] = by_group[skill.socketGroup] or {}
+					by_group[skill.socketGroup][ge.id] = true
+				end
+			end
+		end
+	end
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		if group.enabled or index == build.mainSocketGroup then
+			for _, gem in ipairs(group.gemList or {}) do
+				local ge = gem.gemData and gem.gemData.grantedEffect
+				local applied = by_instance[gem] or (by_group[group] and ge and by_group[group][ge.id])
+				if ge and ge.support and gem.enabled and not applied then
+					list[#list + 1] = "SupportNotApplied: " .. (gem.gemData.name or ge.name or "?")
+				end
+			end
+		end
+	end
+	return list
+end
+
 function M.summary(output)
 	local stats = {}
 	for _, k in ipairs(KEYS) do
@@ -57,7 +93,9 @@ function M.summary(output)
 	elseif type(output.CombinedDPS) ~= "number" then
 		source = "TotalDPS"
 	end
-	return { dps = stats[source] or 0, dps_source = source, stats = stats, warnings = M.warnings(output) }
+	local warnings = M.warnings(output)
+	for _, w in ipairs(M.unapplied_supports()) do warnings[#warnings + 1] = w end
+	return { dps = stats[source] or 0, dps_source = source, stats = stats, warnings = warnings }
 end
 
 function M.main_summary() return M.summary(build.calcsTab.mainOutput) end

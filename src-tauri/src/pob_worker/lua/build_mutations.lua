@@ -119,13 +119,18 @@ end
 local FAST_OPS = { alloc = true, dealloc = true, set_attr = true, set_item = true }
 
 -- calcFn override for `ops`, or nil when an op needs the snapshot path.
-function M.fast_override(ops)
+-- Fast-path routing: only tree/attr ops plus at most one item swap.
+function M.is_fast(ops)
 	local items = 0
 	for _, op in ipairs(ops) do
-		if not FAST_OPS[op.op] then return nil end
+		if not FAST_OPS[op.op] then return false end
 		if op.op == "set_item" then items = items + 1 end
 	end
-	if items > 1 then return nil end
+	return items <= 1
+end
+
+-- calcFn override for fast ops (callers route with is_fast first); validates like commit.
+function M.fast_override(ops)
 	resulting_set(ops)
 	local add, remove, override = {}, {}, {}
 	for _, op in ipairs(ops) do

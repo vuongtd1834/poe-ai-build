@@ -7,8 +7,8 @@ local host = { inflate = __host.inflate, deflate = __host.deflate, now_ms = __ho
 	log = __host.log, make_dir = __host.make_dir }
 __host = nil -- nothing global left for PoB code to tamper with
 
--- SimpleGraphic API stubs shipped by PoB (rendering/input no-ops).
-dofile("_SimpleGraphic.def.lua")
+-- SimpleGraphic API stubs (rendering/input no-ops) were run by the host just before this
+-- chunk (embedded simple_graphic_stubs.lua), so no file outside the manifest is needed.
 
 -- Real implementations for the natives PoB needs for calcs + build codes.
 Inflate = host.inflate

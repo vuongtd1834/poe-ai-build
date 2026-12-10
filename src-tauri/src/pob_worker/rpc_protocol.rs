@@ -35,10 +35,21 @@ pub struct RpcResponse {
 
 impl RpcResponse {
     pub fn ok(id: u64, result: Json) -> Self {
-        Self { id, result: Some(result), error: None }
+        Self {
+            id,
+            result: Some(result),
+            error: None,
+        }
     }
     pub fn err(id: u64, code: &str, message: impl Into<String>) -> Self {
-        Self { id, result: None, error: Some(RpcError { code: code.into(), message: message.into() }) }
+        Self {
+            id,
+            result: None,
+            error: Some(RpcError {
+                code: code.into(),
+                message: message.into(),
+            }),
+        }
     }
 }
 
@@ -50,6 +61,9 @@ pub struct ReadyInfo {
     pub pob_version: String,
     pub tree_version: String,
     pub startup_ms: f64,
+    /// Spawn generation echoed from `--gen` (pool checks it against the slot it filled).
+    #[serde(default)]
+    pub gen: u64,
 }
 
 /// Calc result for one build state: selected numeric outputs plus PoB's own
@@ -62,7 +76,10 @@ pub struct StatsSummary {
     pub dps_source: String,
     #[serde(default)]
     pub stats: BTreeMap<String, f64>,
-    #[serde(default, deserialize_with = "crate::pob_worker::rpc_protocol::lua_list")]
+    #[serde(
+        default,
+        deserialize_with = "crate::pob_worker::rpc_protocol::lua_list"
+    )]
     pub warnings: Vec<String>,
 }
 
@@ -96,7 +113,9 @@ where
             .collect(),
         Json::Object(m) if m.is_empty() => Ok(Vec::new()),
         Json::Null => Ok(Vec::new()),
-        other => Err(serde::de::Error::custom(format!("expected list, got {other}"))),
+        other => Err(serde::de::Error::custom(format!(
+            "expected list, got {other}"
+        ))),
     }
 }
 
@@ -109,8 +128,10 @@ mod tests {
         let r = RpcResponse::err(7, "lua", "boom");
         let line = serde_json::to_string(&r).unwrap();
         assert_eq!(line, r#"{"id":7,"error":{"code":"lua","message":"boom"}}"#);
-        let s: StatsSummary =
-            serde_json::from_str(r#"{"dps":1.5,"dps_source":"CombinedDPS","stats":{},"warnings":{}}"#).unwrap();
+        let s: StatsSummary = serde_json::from_str(
+            r#"{"dps":1.5,"dps_source":"CombinedDPS","stats":{},"warnings":{}}"#,
+        )
+        .unwrap();
         assert!(s.warnings.is_empty());
         assert_eq!(s.stat("Life"), 0.0);
     }
